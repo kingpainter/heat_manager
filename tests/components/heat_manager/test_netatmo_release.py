@@ -104,6 +104,7 @@ async def test_restore_all_schedule_sends_home_preset_once():
     coord.needs_cloud_delay = MagicMock(return_value=True)
     coord.async_call_climate_service = AsyncMock()
     coord.config = {"notify_presence": False}
+    coord.controller.manual_away = False
     engine = PresenceEngine.__new__(PresenceEngine)
     engine.coordinator = coord
     engine._restore_lock = asyncio.Lock()
