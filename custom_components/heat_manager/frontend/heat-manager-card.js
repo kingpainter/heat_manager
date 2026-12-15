@@ -129,7 +129,7 @@ function _hmCtrlLabel(s) {
   // 2026-09-16: panel.js's _ctrlTitle() shows a friendly title for these
   // same three states; the card uses the same translation keys instead of
   // the raw state.
-  return ["on", "pause", "off"].includes(s) ? _hmT(`ctrl.title.${s}`) : (s || "–");
+  return ["on", "pause", "off", "away"].includes(s) ? _hmT(`ctrl.title.${s}`) : (s || "–");
 }
 
 // v0.9.0: self-reporting diagnostics — short translated tags for the neutral
@@ -280,6 +280,16 @@ class HeatManagerCard extends HTMLElement {
     }
     return "auto";
   }
+
+  _manualAway() {
+    const states = this._hass?.states ?? {};
+    for (const id of Object.keys(states)) {
+      if (id.startsWith("select.") && id.endsWith("_controller_state")) return !!states[id].attributes?.manual_away;
+    }
+    return false;
+  }
+
+  _shownCtrl(ctrl) { return ctrl === "on" && this._manualAway() ? "away" : ctrl; }
 
   _pauseLeft() {
     const states = this._hass?.states ?? {};
@@ -806,6 +816,15 @@ class HeatManagerCard extends HTMLElement {
       this._showToast(_hmT("toast.controller_failed"));
     }
   }
+  async _setAway(enabled) {
+    try {
+      await this._hass.callService("heat_manager", "set_away_mode", { enabled });
+    } catch (e) {
+      console.error("[HeatManager]", e);
+      this._showToast(_hmT("toast.controller_failed"));
+    }
+  }
+
   async _pause() {
     try {
       await this._hass.callService("heat_manager", "pause", { duration_minutes: this._pauseMinutes });
@@ -1019,7 +1038,7 @@ class HeatManagerCard extends HTMLElement {
       .section-body { padding: calc(12px * var(--hm-scale-h)) 14px; }
 
       /* ── Controller buttons ── */
-      .ctrl-btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: calc(8px * var(--hm-scale-h)); }
+      .ctrl-btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: calc(8px * var(--hm-scale-h)); }
       .ctrl-btn {
         padding: calc(10px * var(--hm-scale-h)) 0; border-radius: 9px; border: 1px solid rgba(148,163,184,0.2);
         background: transparent; font-size: calc(12px * var(--hm-scale-h)); font-weight: 700;
@@ -1320,11 +1339,12 @@ class HeatManagerCard extends HTMLElement {
     const showPause = ctrl === "pause" && pauseLeft > 0;
 
     const btnStyle = (name) => {
-      if (ctrl !== name) return "";
+      if (this._shownCtrl(ctrl) !== name) return "";
       const styles = {
         on:    "background:rgba(249,115,22,0.18);border-color:#f97316;color:#fed7aa;",
         pause: "background:rgba(234,179,8,0.15);border-color:#ca8a04;color:#fef08a;",
         off:   "background:rgba(148,163,184,0.12);border-color:rgba(148,163,184,0.4);color:#94a3b8;",
+        away:  "background:rgba(59,130,246,0.15);border-color:#3b82f6;color:#bfdbfe;",
       };
       return styles[name] ?? "";
     };
@@ -1421,6 +1441,7 @@ class HeatManagerCard extends HTMLElement {
             <button id="btn-on"    class="ctrl-btn" style="${btnStyle("on")}">🔥 ${_hmT("ctrl.btn_on")}</button>
             <button id="btn-pause" class="ctrl-btn" style="${btnStyle("pause")}">⏸ ${_hmT("ctrl.btn_pause")}</button>
             <button id="btn-off"   class="ctrl-btn" style="${btnStyle("off")}">❄️ ${_hmT("ctrl.btn_off")}</button>
+            <button id="btn-away" class="ctrl-btn" style="${btnStyle("away")}" title="${_hmT("ctrl.away_title")}">🏠 ${_hmT("ctrl.btn_away")}</button>
           </div>
           <div class="ctrl-pause-row">
             <span class="ctrl-pause-label">${_hmT("card.pause_in")}</span>
@@ -1492,7 +1513,7 @@ class HeatManagerCard extends HTMLElement {
     for (const id of ["ctrl-badge", "ctrl-state-badge"]) {
       const el = root.querySelector("#" + id);
       if (!el) continue;
-      el.textContent = _hmCtrlLabel(ctrl);
+      el.textContent = _hmCtrlLabel(this._shownCtrl(ctrl));
       el.style.background  = ctrlColor + "20";
       el.style.color       = ctrlColor;
       el.style.borderColor = ctrlColor;
@@ -1502,11 +1523,13 @@ class HeatManagerCard extends HTMLElement {
       on:    "background:rgba(249,115,22,0.18);border-color:#f97316;color:#fed7aa;",
       pause: "background:rgba(234,179,8,0.15);border-color:#ca8a04;color:#fef08a;",
       off:   "background:rgba(148,163,184,0.12);border-color:rgba(148,163,184,0.4);color:#94a3b8;",
+      away:  "background:rgba(59,130,246,0.15);border-color:#3b82f6;color:#bfdbfe;",
     };
     const inactive = "background:transparent;border-color:rgba(148,163,184,0.2);color:var(--sub);";
-    for (const name of ["on", "pause", "off"]) {
+    const shownCtrl = this._shownCtrl(ctrl);
+    for (const name of ["on", "pause", "off", "away"]) {
       const btn = root.querySelector("#btn-" + name);
-      if (btn) btn.style.cssText = ctrl === name ? (btnStyles[name] ?? inactive) : inactive;
+      if (btn) btn.style.cssText = shownCtrl === name ? (btnStyles[name] ?? inactive) : inactive;
     }
 
     const bar  = root.querySelector("#pause-bar");
@@ -1658,6 +1681,7 @@ class HeatManagerCard extends HTMLElement {
       this._pauseMinutes = parseInt(e.target.value, 10);
     });
     root.querySelector("#btn-pause")?.addEventListener("click",  () => this._pause());
+    root.querySelector("#btn-away")?.addEventListener("click", () => this._setAway(true));
     root.querySelector("#boost-btn")?.addEventListener("click",  () => this._boost());
 
     // Fase 2, del 2 (2026-09-13) — press-and-hold a room card to open its

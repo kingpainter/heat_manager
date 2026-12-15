@@ -361,6 +361,8 @@
   "ctrl": {
     "boost_minutes": "Boost ({minutes} min)",
     "boost_title": "Boost — heat up quickly",
+    "btn_away": "Away",
+    "away_title": "Force away mode. Press On to return to automatic control.",
     "btn_off": "Off",
     "btn_off_confirm": "Press again to turn off",
     "btn_on": "On",
@@ -381,6 +383,7 @@
     "section": "Controller",
     "status": "Status",
     "title": {
+      "away": "Away mode",
       "off": "Off",
       "on": "Heating active",
       "pause": "Pause"

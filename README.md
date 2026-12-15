@@ -206,6 +206,17 @@ data:
   state: "off"   # on / pause / off
 ```
 
+### `heat_manager.set_away_mode`
+
+Forces away mode on every room (`enabled: true`), or releases it back to
+automatic control (`enabled: false`). Pressing On also releases it.
+
+```yaml
+action: heat_manager.set_away_mode
+data:
+  enabled: true
+```
+
 ### `heat_manager.pause`
 
 ```yaml

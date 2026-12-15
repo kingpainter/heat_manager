@@ -91,6 +91,7 @@ def _make_coordinator(rooms=None, someone_home=True, config=None):
 
     coordinator.controller = MagicMock()
     coordinator.controller.state = ControllerState.ON
+    coordinator.controller.manual_away = False
 
     # B18: window_engine now fans commands out over get_room_trvs() /
     # get_room_write_entities() instead of reading room-level flat fields

@@ -156,6 +156,15 @@ class PresenceEngine:
         Scheduled as background tasks so __init__ stays synchronous; the
         guarded handlers below run once the event loop is free.
         """
+        if self.coordinator.controller.manual_away:
+            # v0.73.0: a manual away survives a restart. The rooms start in
+            # NORMAL in memory, so put them back into AWAY before the PID
+            # tick can heat them.
+            self.coordinator.hass.async_create_task(
+                self._set_all_away(log=False),
+                name="heat_manager_initial_manual_away",
+            )
+            return
         if not self.coordinator.persons:
             return
         if self.coordinator.someone_home():
@@ -235,6 +244,9 @@ class PresenceEngine:
         async with self._lock:
             self._cancel_grace_timer()
             self._all_left_at = None
+
+        if self.coordinator.controller.manual_away:
+            return
 
         if self.coordinator.any_window_open():
             await self._notify_windows_blocking_heat()
@@ -322,7 +334,9 @@ class PresenceEngine:
         elif (
             alarm_state == "disarmed"
             or (alarm_state in ALARM_ARMED_STATES and alarm_state not in away_states)
-        ) and self.coordinator.someone_home():
+        ) and self.coordinator.someone_home() and not (
+            self.coordinator.controller.manual_away
+        ):
             # B4 FIX: re-evaluate presence on alarm disarm
             if self.coordinator.any_window_open():
                 await self._notify_windows_blocking_heat()
@@ -344,6 +358,26 @@ class PresenceEngine:
         if isinstance(raw, str):
             raw = [raw]
         return frozenset(s for s in raw if s in ALARM_ARMED_STATES)
+
+    # ── Manual away (v0.73.0) ─────────────────────────────────────────────────
+
+    async def async_apply_manual_away(self) -> None:
+        """Put every room in away mode because the user forced away."""
+        await self._set_all_away(log=True)
+
+    async def async_release_manual_away(self) -> None:
+        """Leave manual away: back to the schedule if someone is home.
+
+        An alarm in an away state still counts as away, so the rooms stay
+        away. Nobody home leaves the rooms as presence already set them.
+        """
+        alarm = self.coordinator.alarm_panel
+        alarm_state = self.coordinator.hass.states.get(alarm) if alarm else None
+        if alarm_state is not None and alarm_state.state in self._alarm_away_states():
+            await self._set_all_away(log=False)
+            return
+        if self.coordinator.someone_home():
+            await self._restore_all_schedule(force=True, notify=False)
 
     # ── Climate control ───────────────────────────────────────────────────────
 
@@ -482,6 +516,9 @@ class PresenceEngine:
         `notify` too, so the silent resync path stays silent everywhere,
         not just on the push notification.
         """
+        if self.coordinator.controller.manual_away:
+            _LOGGER.debug("_restore_all_schedule: skipping — manual away is active")
+            return
         if self._restore_lock.locked():
             _LOGGER.debug(
                 "_restore_all_schedule: skipping — restore already in progress"

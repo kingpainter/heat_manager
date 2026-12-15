@@ -397,10 +397,13 @@ class WindowEngine:
         self._window_opened_at.pop(room_name, None)
         self._warning_sent.pop(room_name, None)
 
-        if not self.coordinator.someone_home():
+        away_now = self.coordinator.controller.manual_away
+        if away_now or not self.coordinator.someone_home():
             kind = self._sensor_kind(room_name, sensor_id)
             _LOGGER.info(
-                "%s closed in '%s' but nobody home — leaving AWAY", kind, room_name
+                "%s closed in '%s' — leaving AWAY (nobody home or manual away)",
+                kind,
+                room_name,
             )
             self.coordinator.log_message(
                 f"{kind}_closed_away", "away", kind, room=room_name

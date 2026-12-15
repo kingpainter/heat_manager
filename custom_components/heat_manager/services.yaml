@@ -70,3 +70,14 @@ boost_start:
 boost_stop:
   name: Stop boost
   description: Immediately restore every currently-boosted room back to its normal schedule.
+
+set_away_mode:
+  name: Set away mode
+  description: Force Heat Manager into away mode (true), or release it back to automatic control (false). Setting the controller to on also releases it.
+  fields:
+    enabled:
+      name: Away
+      description: "true forces away mode, false releases it"
+      required: true
+      selector:
+        boolean:

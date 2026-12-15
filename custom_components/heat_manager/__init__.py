@@ -28,6 +28,7 @@ from .const import (
     SERVICE_FORCE_ROOM_ON,
     SERVICE_PAUSE,
     SERVICE_RESUME,
+    SERVICE_SET_AWAY_MODE,
     SERVICE_SET_CONTROLLER_STATE,
     ControllerState,
 )
@@ -384,6 +385,9 @@ def _register_services(
             ) from err
         await coordinator.controller.set_state(new_state)
 
+    async def handle_set_away_mode(call: ServiceCall) -> None:
+        await coordinator.controller.set_manual_away(bool(call.data["enabled"]))
+
     async def handle_pause(call: ServiceCall) -> None:
         duration = call.data.get("duration_minutes", DEFAULT_PAUSE_DURATION_MIN)
         await coordinator.controller.pause(duration_minutes=int(duration))
@@ -416,6 +420,12 @@ def _register_services(
         schema=probatio.Schema(
             {probatio.Required("state"): probatio.In(CONTROLLER_STATE_OPTIONS)}
         ),
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_AWAY_MODE,
+        handle_set_away_mode,
+        schema=probatio.Schema({probatio.Required("enabled"): bool}),
     )
     hass.services.async_register(
         DOMAIN,
@@ -472,6 +482,7 @@ def _unregister_services(hass: HomeAssistant) -> None:
     """
     for service in (
         SERVICE_SET_CONTROLLER_STATE,
+        SERVICE_SET_AWAY_MODE,
         SERVICE_PAUSE,
         SERVICE_RESUME,
         SERVICE_FORCE_ROOM_ON,

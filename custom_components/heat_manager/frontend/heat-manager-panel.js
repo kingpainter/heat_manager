@@ -338,6 +338,7 @@ class HeatManagerPanel extends HTMLElement {
     this._resolveEntityIds();
     const v = id => (id ? this._hass.states?.[id]?.state : null) ?? "unknown";
     this._data.controller_state = v(this._ctrlEntityId);
+    this._data.manual_away      = !!this._hass.states?.[this._ctrlEntityId]?.attributes?.manual_away;
     this._data.season_mode      = v(this._seasonEntityId);
     this._data.pause_remaining  = parseInt((this._pauseEntityId ? this._hass.states?.[this._pauseEntityId]?.state : null) || "0", 10);
   }
@@ -353,13 +354,16 @@ class HeatManagerPanel extends HTMLElement {
       on:    { bg:"rgba(251,146,60,0.18)", border:"#f97316", color:"#fed7aa" },
       pause: { bg:"rgba(234,179,8,0.15)",  border:"#ca8a04", color:"#fef08a" },
       off:   { bg:"rgba(148,163,184,0.12)", border:"rgba(148,163,184,0.4)", color:"#94a3b8" },
+      away:  { bg:"rgba(59,130,246,0.15)", border:"#3b82f6", color:"#bfdbfe" },
     };
     const inactive = { bg:"transparent", border:"rgba(148,163,184,0.15)", color:"var(--sub)" };
 
-    ["on","pause","off"].forEach(name => {
+    const away  = !!this._data?.manual_away;
+    const shown = ctrl === "on" && away ? "away" : ctrl;
+    ["on","pause","off","away"].forEach(name => {
       const btn = root.querySelector(`#ctrl-btn-${name}`);
       if (!btn) return;
-      const s = ctrl === name ? (styles[name] ?? inactive) : inactive;
+      const s = shown === name ? (styles[name] ?? inactive) : inactive;
       btn.style.background  = s.bg;
       btn.style.borderColor = s.border;
       btn.style.color       = s.color;
@@ -388,7 +392,7 @@ class HeatManagerPanel extends HTMLElement {
       off:   { bg:"rgba(148,163,184,0.1)", color:"#94a3b8", border:"rgba(148,163,184,0.3)" },
     };
     const c = colors[ctrl] ?? colors.off;
-    badge.textContent       = this._ctrlTitle(ctrl);
+    badge.textContent       = this._ctrlTitle(this._heroState(ctrl));
     badge.style.background  = c.bg;
     badge.style.color       = c.color;
     badge.style.borderColor = c.border;
@@ -724,7 +728,7 @@ class HeatManagerPanel extends HTMLElement {
     if (ringIcon) ringIcon.textContent = this._ctrlIcon(ctrl);
 
     const ctrlTitle = root.querySelector(".ctrl-title");
-    if (ctrlTitle) { ctrlTitle.textContent = this._ctrlTitle(ctrl); ctrlTitle.style.color = ringColor; }
+    if (ctrlTitle) { ctrlTitle.textContent = this._ctrlTitle(this._heroState(ctrl)); ctrlTitle.style.color = ringColor; }
 
     const ctrlSub = root.querySelector(".ctrl-sub");
     if (ctrlSub) ctrlSub.textContent = this._t("ctrl.rooms_configured", { count: (this._data?.rooms ?? []).length });
@@ -774,7 +778,7 @@ class HeatManagerPanel extends HTMLElement {
     // now carries alongside .section-box-badge (kept for shared styling).
     const badge = root.querySelector(".ctrl-status-badge");
     if (badge) {
-      badge.textContent = this._ctrlTitle(ctrl);
+      badge.textContent = this._ctrlTitle(this._heroState(ctrl));
       badge.style.background = `${ringColor}22`;
       badge.style.color = ringColor;
     }
@@ -1247,12 +1251,25 @@ class HeatManagerPanel extends HTMLElement {
   async _setController(state) {
     try {
       await this._hass.callService("heat_manager", "set_controller_state", { state });
-      if (this._data) this._data.controller_state = state;
+      if (this._data) { this._data.controller_state = state; if (state === "on") this._data.manual_away = false; }
       this._lastCtrlState = state;
       this._patchController();
       this._patchControllerHero();
       this._patchTopbarBadge();
       this._startPauseCountdown();
+    } catch (e) {
+      console.error("[HeatManager]", e);
+      this._showToast(this._t("toast.controller_failed"), "error");
+    }
+  }
+
+  async _setAway(enabled) {
+    try {
+      await this._hass.callService("heat_manager", "set_away_mode", { enabled });
+      if (this._data) this._data.manual_away = enabled;
+      this._patchController();
+      this._patchControllerHero();
+      this._patchTopbarBadge();
     } catch (e) {
       console.error("[HeatManager]", e);
       this._showToast(this._t("toast.controller_failed"), "error");
@@ -1420,7 +1437,8 @@ class HeatManagerPanel extends HTMLElement {
   }
 
   _ctrlIcon(s) { return ({ on:"🔥", pause:"⏸", off:"❄️" })[s] ?? "●"; }
-  _ctrlTitle(s) { return ["on", "pause", "off"].includes(s) ? this._t(`ctrl.title.${s}`) : s; }
+  _ctrlTitle(s) { return ["on", "pause", "off", "away"].includes(s) ? this._t(`ctrl.title.${s}`) : s; }
+  _heroState(ctrl) { return ctrl === "on" && this._data?.manual_away ? "away" : ctrl; }
 
   // v0.71.0: health_label is "good"/"ok"/"poor" (older backends sent the
   // Danish "god"/"ok"/"dårlig" — still accepted).
@@ -1919,7 +1937,7 @@ class HeatManagerPanel extends HTMLElement {
 
       /* ── Controller buttons ── */
       .ctrl-btns-wrap { padding: 0 16px 16px; }
-      .ctrl-btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+      .ctrl-btn-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 10px; }
       .ctrl-btn {
         padding: 11px 0; border-radius: 10px; border: 1px solid rgba(148,163,184,0.2);
         background: transparent; font-size: 13px; font-weight: 600;
@@ -2497,7 +2515,7 @@ class HeatManagerPanel extends HTMLElement {
           <div id="topbar-badge" class="topbar-badge"
             style="background:${bc.bg};color:${bc.color};border-color:${bc.border}">
             <div class="badge-dot" style="background:${bc.color}"></div>
-            ${this._ctrlTitle(ctrl)}
+            ${this._ctrlTitle(this._heroState(ctrl))}
           </div>
         </div>
         ${this._smartLineHTML()}
@@ -2546,7 +2564,7 @@ class HeatManagerPanel extends HTMLElement {
         <div class="section-box-header">
           <div class="section-box-title">${this._t("ctrl.section")}</div>
           <div class="section-box-badge ctrl-status-badge" style="background:${ringColor}22;color:${ringColor}">
-            ${this._ctrlTitle(ctrl)}
+            ${this._ctrlTitle(this._heroState(ctrl))}
           </div>
         </div>
 
@@ -2564,7 +2582,7 @@ class HeatManagerPanel extends HTMLElement {
             </div>
           </div>
           <div class="ctrl-info">
-            <div class="ctrl-title" style="color:${ringColor}">${this._ctrlTitle(ctrl)}</div>
+            <div class="ctrl-title" style="color:${ringColor}">${this._ctrlTitle(this._heroState(ctrl))}</div>
             <div class="ctrl-sub">${this._t("ctrl.rooms_configured", { count: (this._data?.rooms ?? []).length })}</div>
             <div class="ctrl-blocking-row" id="ctrl-blocking-row" style="display:${blockingSrc.length ? "flex" : "none"}">⛔ ${this._esc(blockingSrc.map(s => this._blockingLabel(s)).join(", "))}</div>
             <div class="ctrl-meta-row">
@@ -2597,6 +2615,8 @@ class HeatManagerPanel extends HTMLElement {
             <button id="ctrl-btn-on"    class="ctrl-btn" data-action="on">🔥 ${this._t("ctrl.btn_on")}</button>
             <button id="ctrl-btn-pause" class="ctrl-btn" data-action="pause">⏸ ${this._t("ctrl.btn_pause")}</button>
             <button id="ctrl-btn-off"   class="ctrl-btn" data-action="off">❄️ ${this._t("ctrl.btn_off")}</button>
+            <button id="ctrl-btn-away" class="ctrl-btn" data-action="away"
+              title="${this._t("ctrl.away_title")}">🏠 ${this._t("ctrl.btn_away")}</button>
             <button id="ctrl-btn-boost" class="ctrl-btn ctrl-btn-boost" data-action="boost"
               title="${this._t("ctrl.boost_title")}">⚡ Boost</button>
           </div>
@@ -4440,6 +4460,7 @@ class HeatManagerPanel extends HTMLElement {
       }
     });
     root.querySelector("[data-action='on']"    )?.addEventListener("click", () => this._setController("on"));
+    root.querySelector("[data-action='away']"  )?.addEventListener("click", () => this._setAway(true));
     // 2026-09-07 audit fix (UI/UX-5): "Sluk hele huset" had no confirmation
     // at all — one misclick turned off heating for every room. Click-to-arm
     // instead of a blocking native confirm(), consistent with the rest of

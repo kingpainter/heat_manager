@@ -65,6 +65,7 @@ def _fake_engine(config: dict | None = None) -> MagicMock:
         setattr(coord, _name, getattr(_HMC, _name).__get__(coord, type(coord)))
     coord.config = config if config is not None else {}
     coord.controller.state = ControllerState.ON
+    coord.controller.manual_away = False
     coord.get_wind_speed = MagicMock(return_value=0.0)
     coord.is_raining = MagicMock(return_value=False)
     coord.hass.states.get = MagicMock(return_value=MagicMock(state="on"))

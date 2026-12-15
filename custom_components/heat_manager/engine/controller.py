@@ -92,6 +92,8 @@ class ControllerEngine:
         self._state: ControllerState = ControllerState.ON
         self._auto_off_reason: AutoOffReason = AutoOffReason.NONE
         self._pause_until: datetime | None = None
+        # v0.73.0: manual away is a flag on top of ON/PAUSE/OFF — see set_manual_away().
+        self._manual_away: bool = False
         # Lock only guards _state reads/writes, not full async chains
         self._lock = asyncio.Lock()
         # 2026-09-15 (restart-safety hardening, round 2): before this, a
@@ -119,6 +121,7 @@ class ControllerEngine:
             "state": self._state.value,
             "pause_until": self._pause_until.isoformat() if self._pause_until else None,
             "auto_off_reason": self._auto_off_reason.value,
+            "manual_away": self._manual_away,
         }
         options = dict(self.coordinator.entry.options)
         options["_controller_snap"] = json.dumps(snap)
@@ -145,6 +148,9 @@ class ControllerEngine:
             snap = json.loads(raw)
         except (ValueError, TypeError):
             return
+
+        # v0.73.0: the away flag survives a restart, whatever the state is.
+        self._manual_away = bool(snap.get("manual_away", False))
 
         pause_until: datetime | None = None
         pause_until_raw = snap.get("pause_until")
@@ -184,6 +190,11 @@ class ControllerEngine:
         return self._auto_off_reason
 
     @property
+    def manual_away(self) -> bool:
+        """True while the user has forced away mode (v0.73.0)."""
+        return self._manual_away
+
+    @property
     def pause_remaining_minutes(self) -> int:
         if self._state != ControllerState.PAUSE or self._pause_until is None:
             return 0
@@ -193,7 +204,13 @@ class ControllerEngine:
     # ── Manual transitions ────────────────────────────────────────────────────
 
     async def set_state(self, new_state: ControllerState) -> None:
-        """Manual state change from UI select or service call."""
+        """Manual state change from UI select or service call.
+
+        v0.73.0: ON also releases a manual away. On is the way back to
+        automatic control.
+        """
+        if new_state == ControllerState.ON and self._manual_away:
+            await self.set_manual_away(False)
         async with self._lock:
             old_state = self._state
             if new_state == old_state:
@@ -228,6 +245,38 @@ class ControllerEngine:
 
         self.coordinator.async_update_listeners()
 
+    async def set_manual_away(self, enabled: bool) -> None:
+        """Force Heat Manager into away mode, or release it (v0.73.0).
+
+        Away is a flag on top of ON/PAUSE/OFF. Pause and Off leave it alone,
+        and it survives an HA restart. Room actions run only while the
+        controller is ON, because presence's away path is guarded. Releasing
+        the flag returns the rooms to their schedule when someone is home.
+        """
+        async with self._lock:
+            if self._manual_away == enabled:
+                return
+            self._manual_away = enabled
+            is_on = self._state == ControllerState.ON
+        _LOGGER.info("Manual away %s", "set" if enabled else "released")
+        self._persist_snapshot()
+        if is_on:
+            presence = self.coordinator.presence_engine
+            if enabled:
+                await presence.async_apply_manual_away()
+            else:
+                await presence.async_release_manual_away()
+        self.coordinator.async_update_listeners()
+
+    async def _apply_manual_away_if_set(self) -> None:
+        """Re-apply away after any move into ON while the flag is set (v0.73.0).
+
+        Pause, pause expiry and auto-resume all turn the controller ON without
+        going through set_state(), so they re-apply the away themselves.
+        """
+        if self._manual_away:
+            await self.coordinator.presence_engine.async_apply_manual_away()
+
     async def pause(self, duration_minutes: int = DEFAULT_PAUSE_DURATION_MIN) -> None:
         """Service call: pause for a specific duration."""
         async with self._lock:
@@ -246,6 +295,7 @@ class ControllerEngine:
             self._pause_until = None
             _LOGGER.info("Resumed from pause")
         self._persist_snapshot()
+        await self._apply_manual_away_if_set()
         self.coordinator.async_update_listeners()
 
     # ── Periodic tick ─────────────────────────────────────────────────────────
@@ -277,6 +327,7 @@ class ControllerEngine:
                 self._pause_until = None
             self._persist_snapshot()
             _LOGGER.info("Pause timer expired — resuming")
+            await self._apply_manual_away_if_set()
             self.coordinator.async_update_listeners()
 
     # ── Auto-off checks ───────────────────────────────────────────────────────
@@ -324,6 +375,7 @@ class ControllerEngine:
                 self._state = ControllerState.ON
                 self._auto_off_reason = AutoOffReason.NONE
             self._persist_snapshot()
+            await self._apply_manual_away_if_set()
             self.coordinator.async_update_listeners()
 
     # ── Climate fallback on OFF ────────────────────────────────────────────────

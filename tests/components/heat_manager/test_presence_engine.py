@@ -73,6 +73,7 @@ def _make_coordinator(
 
     coordinator.controller = MagicMock()
     coordinator.controller.state = ControllerState.ON
+    coordinator.controller.manual_away = False
 
     # B18: presence_engine now fans commands out over get_room_trvs()
     # instead of reading room-level flat fields directly. Default to the

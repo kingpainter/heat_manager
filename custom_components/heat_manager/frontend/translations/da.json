@@ -361,6 +361,8 @@
   "ctrl": {
     "boost_minutes": "Boost ({minutes} min)",
     "boost_title": "Boost — varm op hurtigt",
+    "btn_away": "Fravær",
+    "away_title": "Tving fravær-tilstand. Tryk Tænd for at vende tilbage til auto.",
     "btn_off": "Sluk",
     "btn_off_confirm": "Tryk igen for at slukke",
     "btn_on": "Tænd",
@@ -381,6 +383,7 @@
     "section": "Controller",
     "status": "Status",
     "title": {
+      "away": "Fravær",
       "off": "Slukket",
       "on": "Varme aktiv",
       "pause": "Pause"

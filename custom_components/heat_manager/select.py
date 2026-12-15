@@ -98,6 +98,7 @@ class ControllerStateSelect(CoordinatorEntity[HeatManagerCoordinator], SelectEnt
     def extra_state_attributes(self) -> dict[str, Any]:
         return {
             "auto_off_reason": self.coordinator.auto_off_reason.value,
+            "manual_away": self.coordinator.controller.manual_away,
             "pause_remaining": self.coordinator.pause_remaining_minutes,
             "effective_season": self.coordinator.effective_season.value,
             "blocking_sources": self.coordinator.global_blocking_sources(),

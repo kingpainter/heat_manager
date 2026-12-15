@@ -9,6 +9,28 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.73.0] — 2026-12-15
+
+### Added
+- **Manual away mode.** A new **Away** button in the Controller card (panel
+  and mobile card) forces Heat Manager into away mode. Every room goes to
+  away (Netatmo away preset, Zigbee off), and no room heats until the mode
+  is released. The same is available as the `heat_manager.set_away_mode`
+  service with `enabled: true` or `false`.
+- **On releases away.** Pressing On while away returns Heat Manager to
+  automatic control. From Off or Pause, On also clears the away flag.
+- The away flag survives a Home Assistant restart. Pause and Off leave it
+  unchanged.
+- The `controller_state` entity has a `manual_away` attribute.
+
+### Changed
+- Presence arrival, alarm disarm and window closing no longer lift a manual
+  away while it is active. The schedule is restored when the away mode is
+  released.
+
+### Known limitations
+- Manual away changes are not yet written to the event history.
+
 ## [0.72.2] — 2026-11-14
 
 ### Fixed
