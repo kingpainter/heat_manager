@@ -144,7 +144,7 @@ async def async_register_static_paths(hass: HomeAssistant) -> None:
                     module_url=f"{PANEL_URL}?v={version}&m={panel_mtime}",
                     sidebar_title=PANEL_TITLE,
                     sidebar_icon=PANEL_ICON,
-                    require_admin=False,
+                    require_admin=True,
                     config={},
                 )
                 _LOGGER.info("Sidebar panel registered at /%s", DOMAIN)
