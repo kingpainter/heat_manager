@@ -6,11 +6,14 @@ All tests run completely offline — HA core is mocked with MagicMock/AsyncMock.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.util.dt import utcnow
 
 from custom_components.heat_manager.const import (
+    TRV_UNAVAILABLE_RESET_SEC,
     ControllerState,
     EffectiveSeason,
     RoomState,
@@ -173,6 +176,11 @@ def _wire_tick_dependencies(coord: MagicMock, climate_id: str) -> None:
         coord, type(coord)
     )
     coord._track_cloud_degraded = HeatManagerCoordinator._track_cloud_degraded.__get__(
+        coord, type(coord)
+    )
+    # v0.74.3 (P4): unavailable-timer state and the real write gate.
+    coord._write_unavailable_since = {}
+    coord._skip_pid_write_tick = HeatManagerCoordinator._skip_pid_write_tick.__get__(
         coord, type(coord)
     )
 
@@ -846,6 +854,11 @@ async def test_multi_trv_room_primary_unavailable_resets_pid_skips_all():
     coord = make_coordinator(current_temp=20.0, target_temp=22.0)
     pid = coord.pid_controllers["living_room"]
     pid.update(22.0, 20.0)
+    # v0.74.3 (P4): a blip shorter than the reset window keeps the integral,
+    # so put the unavailable timer far enough in the past to test the reset.
+    coord._write_unavailable_since["climate.living_room_homekit"] = utcnow() - (
+        timedelta(seconds=TRV_UNAVAILABLE_RESET_SEC + 60)
+    )
     coord.get_room_trvs = MagicMock(
         return_value=[
             {

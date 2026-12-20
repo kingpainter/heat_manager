@@ -488,6 +488,9 @@ DEFAULT_TRV_MAX_TEMP: float = 28.0
 TRV_MIN_WRITE_INTERVAL_SEC: float = 300.0
 TRV_MIN_STATE_SEC: float = 600.0
 TRV_BYPASS_DELTA: float = 2.0
+# v0.74.3 (P4): how long a PID write entity may stay unavailable before the
+# PID integral is reset. Shorter blips only skip the tick.
+TRV_UNAVAILABLE_RESET_SEC: float = 300.0
 
 # CO₂ threshold — above this level an open window is considered intentional
 # ventilation rather than pure heat waste.  Used by WindowEngine to select

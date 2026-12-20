@@ -300,6 +300,9 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # and which setpoint. Read by trv_write_stats() for the diagnostic
         # sensor. In memory only.
         self.trv_last_blocked: dict[str, tuple[datetime, float]] = {}
+        # v0.74.3 (P4): when a PID write entity was first seen unavailable,
+        # per entity. Cleared when it is usable again. In memory only.
+        self._write_unavailable_since: dict[str, datetime] = {}
         # B27 (v0.60.3): rooms whose PID is currently running on HomeKit
         # alone because the cloud climate entity is unavailable — used only
         # to log one WARNING on entry and one INFO on recovery.

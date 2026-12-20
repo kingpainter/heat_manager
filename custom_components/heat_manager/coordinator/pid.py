@@ -32,6 +32,7 @@ from ..const import (
     TRV_BYPASS_DELTA,
     TRV_MIN_STATE_SEC,
     TRV_MIN_WRITE_INTERVAL_SEC,
+    TRV_UNAVAILABLE_RESET_SEC,
     ControllerState,
     EffectiveSeason,
     RoomState,
@@ -69,6 +70,33 @@ class CoordinatorPid(CoordinatorIssues):
         elif cloud_up and room_name in self._pid_cloud_degraded:
             self._pid_cloud_degraded.discard(room_name)
             _LOGGER.info("PID '%s': %s is available again", room_name, cloud_id)
+
+    def _skip_pid_write_tick(
+        self, pid: PidController, write_id: str, write_state: State | None
+    ) -> bool:
+        """v0.74.3 (P4): True when this tick must not write to write_id.
+
+        A usable state clears the unavailable timer. `off` is a deliberate
+        HVAC-off state and resets the PID at once. `unavailable`/`unknown`
+        (or a missing entity) only skip the tick until it has lasted
+        TRV_UNAVAILABLE_RESET_SEC, so a short blip keeps the PID integral.
+        """
+        now = utcnow()
+        if write_state is not None and write_state.state not in (
+            "unavailable",
+            "unknown",
+            "off",
+        ):
+            self._write_unavailable_since.pop(write_id, None)
+            return False
+        if write_state is not None and write_state.state == "off":
+            self._write_unavailable_since.pop(write_id, None)
+            pid.reset()
+            return True
+        since = self._write_unavailable_since.setdefault(write_id, now)
+        if (now - since).total_seconds() >= TRV_UNAVAILABLE_RESET_SEC:
+            pid.reset()
+        return True
 
     def _init_pid_controllers(self) -> None:
         kp = float(self.config.get(CONF_PID_KP, DEFAULT_PID_KP))
@@ -453,12 +481,7 @@ class CoordinatorPid(CoordinatorIssues):
                 # secondary TRV in a multi-TRV room being briefly unavailable
                 # does not reset the room's PID; it's just skipped below.
                 write_state = self.hass.states.get(write_id)
-                if write_state is None or write_state.state in (
-                    "unavailable",
-                    "unknown",
-                    "off",
-                ):
-                    pid.reset()
+                if self._skip_pid_write_tick(pid, write_id, write_state):
                     continue
 
                 # ── Send the same computed setpoint to every TRV in the room ──
