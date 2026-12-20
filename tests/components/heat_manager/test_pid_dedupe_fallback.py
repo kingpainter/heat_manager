@@ -15,9 +15,9 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
+from test_pid_tick import _pid_tick, make_coordinator
 
 from custom_components.heat_manager.engine.pid_controller import PidController
-from test_pid_tick import _pid_tick, make_coordinator
 
 _HK = "climate.living_room_homekit"
 
