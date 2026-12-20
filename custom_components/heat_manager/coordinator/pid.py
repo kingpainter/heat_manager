@@ -481,7 +481,11 @@ class CoordinatorPid(CoordinatorIssues):
                 # secondary TRV in a multi-TRV room being briefly unavailable
                 # does not reset the room's PID; it's just skipped below.
                 write_state = self.hass.states.get(write_id)
-                if self._skip_pid_write_tick(pid, write_id, write_state):
+                # The helper runs first so the unavailable timer always
+                # updates; the None check narrows the type for mypy.
+                if self._skip_pid_write_tick(
+                    pid, write_id, write_state
+                ) or write_state is None:
                     continue
 
                 # ── Send the same computed setpoint to every TRV in the room ──
