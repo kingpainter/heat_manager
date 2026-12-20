@@ -477,6 +477,18 @@ CONF_PID_SETPOINT_MARGIN = "pid_setpoint_margin"
 PID_SETPOINT_MARGIN: float = 2.0
 DEFAULT_TRV_MAX_TEMP: float = 28.0
 
+# v0.74.0 (P3): rate limit for cloud setpoint writes to Netatmo-style TRVs.
+# Applies only to writes that go through the cloud (needs_delay), never to
+# local HomeKit/Zigbee writes. A write is skipped while the last write to the
+# same TRV is newer than TRV_MIN_WRITE_INTERVAL_SEC, unless the new value
+# differs from the last written one by at least TRV_BYPASS_DELTA. A switch
+# between "heating" (setpoint above room temperature) and "released" is
+# held back until TRV_MIN_STATE_SEC after the last write, with the same
+# bypass. See engine/trv_write_gate.py.
+TRV_MIN_WRITE_INTERVAL_SEC: float = 300.0
+TRV_MIN_STATE_SEC: float = 600.0
+TRV_BYPASS_DELTA: float = 2.0
+
 # CO₂ threshold — above this level an open window is considered intentional
 # ventilation rather than pure heat waste.  Used by WindowEngine to select
 # notification wording.

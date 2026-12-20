@@ -14,6 +14,7 @@ from typing import Any
 from homeassistant.core import (
     State,
 )
+from homeassistant.util.dt import utcnow
 
 from ..const import (
     CONF_CLIMATE_ENTITY,
@@ -28,6 +29,9 @@ from ..const import (
     DEFAULT_PID_KI,
     DEFAULT_PID_KP,
     PID_SETPOINT_MARGIN,
+    TRV_BYPASS_DELTA,
+    TRV_MIN_STATE_SEC,
+    TRV_MIN_WRITE_INTERVAL_SEC,
     ControllerState,
     EffectiveSeason,
     RoomState,
@@ -39,6 +43,7 @@ from ..engine.pid_adjustments import (
 )
 from ..engine.pid_controller import PidController
 from ..engine.trv_reading import readable_trv_setpoint
+from ..engine.trv_write_gate import should_write_setpoint
 from .issues import CoordinatorIssues
 
 _LOGGER = logging.getLogger(__name__)
@@ -513,6 +518,27 @@ class CoordinatorPid(CoordinatorIssues):
                         ):
                             continue
 
+                    # v0.74.0 (P3): cloud writes are rate limited. Local
+                    # HomeKit/Zigbee writes are never gated. See
+                    # engine/trv_write_gate.py.
+                    needs_delay = self.trv_needs_cloud_delay(trv)
+                    if needs_delay and not should_write_setpoint(
+                        now=utcnow(),
+                        last_write_at=self.trv_last_write_at.get(trv_write_id),
+                        last_written=self.trv_last_written_setpoint.get(trv_write_id),
+                        new_setpoint=trv_setpoint,
+                        current_temp=current_temp,
+                        min_interval_sec=TRV_MIN_WRITE_INTERVAL_SEC,
+                        min_state_sec=TRV_MIN_STATE_SEC,
+                        bypass_delta=TRV_BYPASS_DELTA,
+                    ):
+                        _LOGGER.debug(
+                            "PID tick [%s]: rate limit holds write to %s",
+                            room_name,
+                            trv_write_id,
+                        )
+                        continue
+
                     try:
                         # 2026-09-16 (deep-dive audit fix — highest priority
                         # finding): this used to call
@@ -535,7 +561,7 @@ class CoordinatorPid(CoordinatorIssues):
                             "set_temperature",
                             trv_write_id,
                             {"temperature": trv_setpoint},
-                            needs_delay=self.trv_needs_cloud_delay(trv),
+                            needs_delay=needs_delay,
                         )
                         self.trv_last_written_setpoint[trv_write_id] = trv_setpoint
                         _LOGGER.debug(

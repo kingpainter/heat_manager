@@ -290,6 +290,9 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # Climate write attempts per TRV entity: (time, service, value). In
         # memory only, so it resets on restart. Read by trv_write_stats().
         self.trv_write_log: dict[str, deque[tuple[datetime, str, Any]]] = {}
+        # v0.74.0 (P3): time of the last climate write per TRV entity, read by
+        # the cloud write rate limit in coordinator/pid.py. In memory only.
+        self.trv_last_write_at: dict[str, datetime] = {}
         # B27 (v0.60.3): rooms whose PID is currently running on HomeKit
         # alone because the cloud climate entity is unavailable — used only
         # to log one WARNING on entry and one INFO on recovery.
@@ -729,10 +732,12 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         not confirmed successes: a write that fails is still counted."""
         payload = data or {}
         value = payload.get("temperature", payload.get("hvac_mode"))
+        now = utcnow()
         log = self.trv_write_log.setdefault(
             entity_id, deque(maxlen=_TRV_WRITE_LOG_MAX)
         )
-        log.append((utcnow(), service, value))
+        log.append((now, service, value))
+        self.trv_last_write_at[entity_id] = now
 
     def trv_write_stats(self, room_name: str) -> dict[str, Any]:
         """Write attempts to every TRV of a room in the last 60 min and 24 h,
