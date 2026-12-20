@@ -736,9 +736,7 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         payload = data or {}
         value = payload.get("temperature", payload.get("hvac_mode"))
         now = utcnow()
-        log = self.trv_write_log.setdefault(
-            entity_id, deque(maxlen=_TRV_WRITE_LOG_MAX)
-        )
+        log = self.trv_write_log.setdefault(entity_id, deque(maxlen=_TRV_WRITE_LOG_MAX))
         log.append((now, service, value))
         self.trv_last_write_at[entity_id] = now
 
