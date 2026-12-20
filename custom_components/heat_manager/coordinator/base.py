@@ -22,7 +22,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 from typing import Any, cast
 
@@ -94,6 +94,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # Maximum number of events kept in the in-memory log (FIFO)
 _MAX_EVENT_LOG = 200
+# Climate write attempts kept per TRV entity (about 24 h at one write a minute).
+_TRV_WRITE_LOG_MAX = 2000
 
 
 class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
@@ -285,6 +287,9 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # `temperature` attribute is missing or unreadable, so the PID does not
         # re-send the same value to the cloud every tick.
         self.trv_last_written_setpoint: dict[str, float] = {}
+        # Climate write attempts per TRV entity: (time, service, value). In
+        # memory only, so it resets on restart. Read by trv_write_stats().
+        self.trv_write_log: dict[str, deque[tuple[datetime, str, Any]]] = {}
         # B27 (v0.60.3): rooms whose PID is currently running on HomeKit
         # alone because the cloud climate entity is unavailable — used only
         # to log one WARNING on entry and one INFO on recovery.
@@ -705,6 +710,7 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         with the rest of their TRV loop.
         """
         call_data = {"entity_id": entity_id, **(data or {})}
+        self._record_trv_write(entity_id, service, data)
         if not needs_delay:
             await self.hass.services.async_call(
                 "climate", service, call_data, blocking=True
@@ -715,6 +721,55 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
                 "climate", service, call_data, blocking=True
             )
             await asyncio.sleep(NETATMO_API_CALL_DELAY_SEC)
+
+    def _record_trv_write(
+        self, entity_id: str, service: str, data: dict[str, Any] | None
+    ) -> None:
+        """Log one climate write attempt for trv_write_stats(). Counts attempts,
+        not confirmed successes: a write that fails is still counted."""
+        payload = data or {}
+        value = payload.get("temperature", payload.get("hvac_mode"))
+        log = self.trv_write_log.setdefault(
+            entity_id, deque(maxlen=_TRV_WRITE_LOG_MAX)
+        )
+        log.append((utcnow(), service, value))
+
+    def trv_write_stats(self, room_name: str) -> dict[str, Any]:
+        """Write attempts to every TRV of a room in the last 60 min and 24 h,
+        with per-entity detail (last write, service and value)."""
+        now = utcnow()
+        hour_ago = now - timedelta(minutes=60)
+        day_ago = now - timedelta(hours=24)
+        per_trv: dict[str, dict[str, Any]] = {}
+        total_hour = 0
+        total_day = 0
+        for trv in self.get_all_room_trvs(room_name):
+            for eid in (
+                self.get_trv_homekit_entity(trv),
+                self.get_trv_climate_entity(trv),
+            ):
+                if not eid or eid in per_trv:
+                    continue
+                log: Iterable[tuple[datetime, str, Any]] = self.trv_write_log.get(
+                    eid, ()
+                )
+                recent = [entry for entry in log if entry[0] >= day_ago]
+                hour = sum(1 for entry in recent if entry[0] >= hour_ago)
+                last = recent[-1] if recent else None
+                per_trv[eid] = {
+                    "writes_60m": hour,
+                    "writes_24h": len(recent),
+                    "last_write": last[0].isoformat() if last else None,
+                    "last_service": last[1] if last else None,
+                    "last_value": last[2] if last else None,
+                }
+                total_hour += hour
+                total_day += len(recent)
+        return {
+            "writes_60m": total_hour,
+            "writes_24h": total_day,
+            "per_trv": per_trv,
+        }
 
     def _entity_netatmo_backend(self, entity_id: str | None) -> NetatmoBackend | None:
         """Netatmo integration owning entity_id (registry platform), or None."""

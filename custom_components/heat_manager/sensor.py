@@ -6,6 +6,7 @@ Entities
 sensor.heat_manager_pause_remaining          Minutes left in pause
 sensor.heat_manager_<room>_state             Per-room state string
 sensor.heat_manager_<room>_window_duration   Minutes window open today (diagnostic)
+sensor.heat_manager_<room>_trv_writes        Climate writes to the room's TRVs, last 60 min
 
 v0.15.0 — configured-sensor mirrors (diagnostic, under the room/Hub device
 they belong to, so a failing raw sensor is visible on the Integrations page
@@ -93,6 +94,7 @@ async def async_setup_entry(
         # regulate against CONF_COMFORT_TEMP and previously had no way to
         # expose their PID output at all.
         entities.append(RoomPidPowerSensor(coordinator, entry, room))
+        entities.append(RoomTrvWriteSensor(coordinator, entry, room))
         if coordinator.get_room_calibration_entity(room.get("room_name", "")):
             entities.append(RoomCalibrationOffsetSensor(coordinator, entry, room))
         # v0.15.0 — mirror this room's own already-configured raw sensors
@@ -691,6 +693,49 @@ class RoomPidPowerSensor(CoordinatorEntity[HeatManagerCoordinator], SensorEntity
             "integral": round(getattr(pid, "_integral", 0.0), 4),
             # v0.69.1: the PID-only term, before weather compensation.
             "pid_output": round(float(getattr(pid, "_last_output", 0.0)) * 100.0, 1),
+        }
+
+
+class RoomTrvWriteSensor(CoordinatorEntity[HeatManagerCoordinator], SensorEntity):
+    """Climate write attempts sent to a room's TRVs in the last 60 minutes.
+
+    Counts every call through async_call_climate_service(), so PID, boost,
+    override, window and sync writes are all included. Per-valve detail is in
+    the attributes. In memory only, so it resets on restart.
+    """
+
+    _attr_has_entity_name = True
+    _attr_name = "TRV writes"
+    _attr_icon = "mdi:counter"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = True
+
+    def __init__(
+        self,
+        coordinator: HeatManagerCoordinator,
+        entry: ConfigEntry,
+        room: dict[str, Any],
+    ) -> None:
+        super().__init__(coordinator)
+        # Strict-typing re-annotation, see PauseRemainingSensor.
+        self.coordinator: HeatManagerCoordinator = coordinator
+        self._room_name = room["room_name"]
+        safe_name = self._room_name.lower().replace(" ", "_")
+        self._attr_unique_id = f"{entry.entry_id}_{safe_name}_trv_writes"
+        self._attr_device_info = coordinator.room_device_info(self._room_name)
+
+    @property
+    def native_value(self) -> int:
+        return int(self.coordinator.trv_write_stats(self._room_name)["writes_60m"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        stats = self.coordinator.trv_write_stats(self._room_name)
+        return {
+            "room_name": self._room_name,
+            "writes_24h": stats["writes_24h"],
+            "per_trv": stats["per_trv"],
         }
 
 
