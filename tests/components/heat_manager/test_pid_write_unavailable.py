@@ -9,7 +9,7 @@ clock.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,7 +18,7 @@ from custom_components.heat_manager.const import TRV_UNAVAILABLE_RESET_SEC
 from custom_components.heat_manager.coordinator import HeatManagerCoordinator
 from custom_components.heat_manager.coordinator import pid as pid_module
 
-_T0 = datetime(2026, 12, 20, 18, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 12, 20, 18, 0, 0, tzinfo=UTC)
 _ID = "climate.kitchen_homekit"
 
 

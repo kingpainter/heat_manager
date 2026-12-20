@@ -795,9 +795,7 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
                     "last_blocked_at": (
                         last_blocked[0].isoformat() if last_blocked else None
                     ),
-                    "last_blocked_value": (
-                        last_blocked[1] if last_blocked else None
-                    ),
+                    "last_blocked_value": (last_blocked[1] if last_blocked else None),
                 }
                 total_hour += hour
                 total_blocked_hour += blocked_hour
