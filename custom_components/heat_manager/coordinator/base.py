@@ -246,6 +246,10 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # 17:42". In-memory only: after a restart a restored override has
         # no known start time and the frontend simply omits it.
         self.room_override_since: dict[str, datetime] = {}
+        # Temperature the panel/card last set for a room's manual override
+        # (ws_set_room_temp). Cleared with the other override fields when the
+        # room leaves OVERRIDE. Not persisted across restarts.
+        self.room_manual_temp: dict[str, float] = {}
         # v0.60.0: status-line issue id -> UTC time until which it is hidden
         # ("Skjul 1 t"). In-memory only — a restart simply shows it again.
         self._issue_snoozed_until: dict[str, datetime] = {}
@@ -409,6 +413,7 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
             self.room_override_source.pop(room_name, None)
             self.room_override_expires_at.pop(room_name, None)
             self.room_override_since.pop(room_name, None)
+            self.room_manual_temp.pop(room_name, None)
 
         old = self.room_states.get(room_name)
         if old == state:

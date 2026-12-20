@@ -1798,7 +1798,7 @@ class HeatManagerCard extends HTMLElement {
     const roomTemp = rd?.current_temp ?? null;
     add(_hmT("rd.sec_temperature"), [
       [_hmT("rd.in_room"), fmt(roomTemp) ?? (hasValve ? this._climateTemp(room.climate_entity ?? "") : null)],
-      hasValve ? [_hmT("rd.target_now"), fmt(rd?.target_temp ?? this._targetTemps?.[roomName])] : null,
+      hasValve ? [_hmT("rd.target_now"), fmt(rd?.manual_temp ?? rd?.target_temp ?? this._targetTemps?.[roomName])] : null,
       hasValve && rd?.comfort_temp != null ? [_hmT("rd.comfort"), fmt(rd.comfort_temp)] : null,
       hasValve ? [_hmT("rd.sent_to_valve"), fmt(rd?.trv_setpoint)] : null,
       hasValve ? [_hmT("rd.at_radiator"), this._climateTemp(room.climate_entity ?? rd?.climate_entity ?? "")] : null,
@@ -1849,6 +1849,7 @@ class HeatManagerCard extends HTMLElement {
       const since = _hmHhmm(rd?.override_since ?? this._roomStateAttr(roomName, "override_since"));
       const until = _hmHhmm(rd?.override_expires_at ?? this._roomStateAttr(roomName, "override_expires_at"));
       const parts = [`${_hmOverrideSourceIcon(src) ?? "✋"} ${_hmOverrideSourceName(src) ?? _hmT("state.override")}`];
+      if (rd?.manual_temp != null) parts.push((Math.round(rd.manual_temp * 10) / 10) + "°C");
       if (since) parts.push(_hmT("override_info.since", { time: since }));
       parts.push(until ? _hmT("sheet.auto_again", { time: until }) : _hmT("override_info.no_expiry"));
       status.push([_hmT("sheet.manual_control"), parts.join(" · ")]);

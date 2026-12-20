@@ -1356,6 +1356,7 @@ class HeatManagerPanel extends HTMLElement {
     const until = this._hhmm(room.override_expires_at);
     const since = this._hhmm(room.override_since);
     const parts = [`${this._overrideSourceIcon(src)} ${name}`];
+    if (room.manual_temp != null) parts.push((Math.round(room.manual_temp * 10) / 10) + "°C");
     if (since) parts.push(this._t("override_info.since", { time: since }));
     parts.push(until ? this._t("override_info.until", { time: until }) : this._t("override_info.no_expiry"));
     return parts.join(" · ");
@@ -1523,6 +1524,10 @@ class HeatManagerPanel extends HTMLElement {
   // the old live-cloud-read only if target_temp is unexpectedly absent
   // (e.g. an older backend payload during a rolling update).
   _roomSetpoint(room) {
+    // Manual override: show the temperature the user set, not the comfort target.
+    if (room?.state === "override" && room?.manual_temp != null) {
+      return (Math.round(room.manual_temp * 10) / 10) + "°C";
+    }
     if (room?.target_temp != null) {
       return (Math.round(room.target_temp * 10) / 10) + "°C";
     }

@@ -398,6 +398,7 @@ async def ws_set_room_temp(
             # OVERRIDE state at all.
             coordinator.set_room_state(room_name, RoomState.OVERRIDE)
             coordinator.room_override_source[room_name] = "panel"
+            coordinator.room_manual_temp[room_name] = temp
             # 2026-09 fix: duration_min was accepted and logged but never
             # actually wired to anything — a manual panel temperature stayed
             # in effect forever regardless of the requested duration. 0

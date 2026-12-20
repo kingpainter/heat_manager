@@ -919,6 +919,13 @@ def build_state_payload(
                 "override_since": _iso_or_none(
                     coordinator.room_override_since.get(name)
                 ),
+                # Manual temperature set from the panel/card (ws_set_room_temp);
+                # null unless the room is in OVERRIDE.
+                "manual_temp": (
+                    coordinator.room_manual_temp.get(name)
+                    if room_state == RoomState.OVERRIDE
+                    else None
+                ),
                 # v0.9.0: self-reporting diagnostics — why this room's
                 # heating commands are currently held back, if at all.
                 "blocking_sources": coordinator.get_room_blocking_sources(name),
