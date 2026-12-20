@@ -532,6 +532,7 @@ class CoordinatorPid(CoordinatorIssues):
                         min_state_sec=TRV_MIN_STATE_SEC,
                         bypass_delta=TRV_BYPASS_DELTA,
                     ):
+                        self.record_trv_write_blocked(trv_write_id)
                         _LOGGER.debug(
                             "PID tick [%s]: rate limit holds write to %s",
                             room_name,

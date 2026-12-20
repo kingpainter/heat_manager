@@ -121,6 +121,7 @@ async def test_cloud_write_inside_interval_is_held_back():
     await _pid_tick(coord)
 
     coord.hass.services.async_call.assert_not_called()
+    coord.record_trv_write_blocked.assert_called_once_with(_HK)
     assert coord.last_expected_setpoint["living_room"] > 0.0
 
 
@@ -146,3 +147,4 @@ async def test_local_write_is_never_gated():
     await _pid_tick(coord)
 
     coord.hass.services.async_call.assert_called_once()
+    coord.record_trv_write_blocked.assert_not_called()

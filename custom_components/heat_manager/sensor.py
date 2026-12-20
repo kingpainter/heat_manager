@@ -735,6 +735,7 @@ class RoomTrvWriteSensor(CoordinatorEntity[HeatManagerCoordinator], SensorEntity
         return {
             "room_name": self._room_name,
             "writes_24h": stats["writes_24h"],
+            "writes_blocked_60m": stats["writes_blocked_60m"],
             "per_trv": stats["per_trv"],
         }
 
