@@ -492,6 +492,11 @@ TRV_BYPASS_DELTA: float = 2.0
 # PID integral is reset. Shorter blips only skip the tick.
 TRV_UNAVAILABLE_RESET_SEC: float = 300.0
 
+# 2026-12-20 (sensor screening B2): an external room temperature sensor that has
+# not reported for this long is treated as unavailable, so the PID falls back
+# to the TRV's own reading instead of regulating on a frozen value.
+ROOM_SENSOR_MAX_AGE_SEC: float = 1800.0
+
 # CO₂ threshold — above this level an open window is considered intentional
 # ventilation rather than pure heat waste.  Used by WindowEngine to select
 # notification wording.

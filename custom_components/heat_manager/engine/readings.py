@@ -12,8 +12,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-ROOM_TEMP_SANITY_MIN = -20.0
-ROOM_TEMP_SANITY_MAX = 50.0
+# 2026-12-20 (sensor screening B1): tightened from -20…50. The old lower bound
+# accepted 0.0 °C, so one glitching reading of 0 drove the PID to full power.
+ROOM_TEMP_SANITY_MIN = 5.0
+ROOM_TEMP_SANITY_MAX = 40.0
 
 
 def sanity_clamp_temp(value: float) -> float | None:

@@ -372,9 +372,13 @@ class CoordinatorPid(CoordinatorIssues):
                 # panel's displayed target can never drift from what the PID
                 # actually chases.
                 target_temp = self.get_room_target_temp(room)
+                # PID-redesign fase 1 (2026-12-20): the effective target never
+                # sits below the global floor. The floor is a bound on the
+                # target (mould protection), not a valve setpoint.
+                effective_target = max(target_temp, self.min_room_temp)
 
                 # ── PID tick → power fraction 0..1 ──────────────────────────
-                power = pid.update(setpoint=target_temp, current=current_temp)
+                power = pid.update(setpoint=effective_target, current=current_temp)
 
                 # ── Outdoor feedforward (weather compensation) ──────────────
                 # Proactive contribution added on top of PID's reactive term.
@@ -392,7 +396,7 @@ class CoordinatorPid(CoordinatorIssues):
                 # to the min_room_temp floor — the room could never cool down
                 # to a lower target (e.g. night setback) while the panel
                 # showed "PID 0 %".
-                if feedforward > 0.0 and current_temp < target_temp:
+                if feedforward > 0.0 and current_temp < effective_target:
                     power = min(1.0, power + feedforward)
 
                 # ── Solar gain (2026-09-14, punkt 7) ─────────────────────────
@@ -441,9 +445,8 @@ class CoordinatorPid(CoordinatorIssues):
 
                 trv_setpoint = PidController.power_to_setpoint(
                     power=power,
-                    current_temp=current_temp,
+                    base_temp=effective_target,
                     trv_max=self.trv_max_temp,
-                    trv_min=self.min_room_temp,
                 )
 
                 # ── Setpoint margin (2026-09-15, overshoot investigation) ───
@@ -466,7 +469,7 @@ class CoordinatorPid(CoordinatorIssues):
                 setpoint_margin = self.config.get(
                     CONF_PID_SETPOINT_MARGIN, PID_SETPOINT_MARGIN
                 )
-                trv_setpoint = min(trv_setpoint, target_temp + setpoint_margin)
+                trv_setpoint = min(trv_setpoint, effective_target + setpoint_margin)
 
                 # Record the setpoint this tick computed as "correct" for this
                 # room — regardless of whether the suppress-check below actually

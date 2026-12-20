@@ -9,6 +9,30 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.4] — 2026-12-20
+
+### Changed
+- **The PID no longer sends the global floor to a valve when the room is at or
+  above target.** At 0 % demand the valve is now held at the room's target.
+  Before, it was sent `min_room_temp` (17 °C), which closed the valve fully and
+  made rooms oscillate. The effective target is never below `min_room_temp`.
+- **Update required:** Restart Home Assistant after the update. No config
+  changes are needed. Expect valves to stay open a little longer near target
+  than before. Watch overshoot on the first day.
+
+### Fixed
+- A room sensor reading outside 5–40 °C is no longer used. A reading of 0 °C
+  used to pass the check and could drive the valve to full heat.
+- An external room sensor that has not reported for 30 minutes is treated as
+  unavailable. The PID falls back to the TRV's own reading and logs one warning
+  per episode.
+- Door heat sharing uses the power the neighbouring room actually delivers, not
+  its raw PID output.
+
+### Removed
+- The unused `DEFAULT_TRV_MIN_TEMP` default in the PID controller. The TRV max
+  default now comes only from `const.py`.
+
 ## [0.73.0] — 2026-12-15
 
 ### Added

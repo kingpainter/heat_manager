@@ -337,9 +337,10 @@ async def test_pid_no_call_when_setpoint_already_at_trv_min():
 
 
 @pytest.mark.asyncio
-async def test_pid_floor_is_global_min_room_temp():
-    """v0.67.0: at 0 % demand the PID sends the global min_room_temp (17 °C,
-    a housing-association minimum against mould) — not a per-room value."""
+async def test_pid_zero_demand_holds_target_not_floor():
+    """PID-redesign fase 1 (2026-12-20): at 0 % demand the PID holds the room's
+    target. The global min_room_temp (17 °C, mould protection) is a bound on
+    the target, not the valve's idle setpoint."""
     coord = make_coordinator(current_temp=22.0, target_temp=22.0, min_room_temp=17.0)
     cs = MagicMock()
     cs.state = "heat"
@@ -347,7 +348,7 @@ async def test_pid_floor_is_global_min_room_temp():
     coord.hass.states.get = MagicMock(return_value=cs)
     await _pid_tick(coord)
     coord.hass.services.async_call.assert_called_once()
-    assert coord.hass.services.async_call.call_args[0][2]["temperature"] == 17.0
+    assert coord.hass.services.async_call.call_args[0][2]["temperature"] == 22.0
 
 
 # ── B18 Fase 3: per-room offset (replaces the old global group_offset) ───────
@@ -535,7 +536,8 @@ async def test_bug_feedforward_not_added_when_room_above_target():
     compensation was added even to a room already above target, so the
     kitchen at 22.9 °C with target 20 °C still got setpoint 22 (target +
     margin) instead of the 17 °C floor and could never cool down. Above
-    target, the PID alone decides: 0 % power -> min_room_temp."""
+    target, the PID holds the target itself (fase 1, 2026-12-20): 0 % power
+    sends the target, not the floor."""
     coord = make_coordinator(
         current_temp=22.9,
         target_temp=20.0,
@@ -548,8 +550,26 @@ async def test_bug_feedforward_not_added_when_room_above_target():
     coord.hass.states.get = MagicMock(return_value=cs)
     await _pid_tick(coord)
     coord.hass.services.async_call.assert_called_once()
-    assert coord.hass.services.async_call.call_args[0][2]["temperature"] == 17.0
-    assert coord.last_expected_setpoint["living_room"] == 17.0
+    assert coord.hass.services.async_call.call_args[0][2]["temperature"] == 20.0
+    assert coord.last_expected_setpoint["living_room"] == 20.0
+
+
+@pytest.mark.asyncio
+async def test_below_target_setpoint_rises_above_target():
+    """Fase 1: a room below target gets a setpoint above the target, so the
+    valve actually heats."""
+    coord = make_coordinator(current_temp=20.0, target_temp=22.0, min_room_temp=17.0)
+    await _pid_tick(coord)
+    assert coord.last_expected_setpoint["living_room"] > 22.0
+
+
+@pytest.mark.asyncio
+async def test_target_below_floor_is_clamped_to_floor():
+    """Fase 1: a target under min_room_temp is raised to the floor, so the
+    setpoint can never drop below the mould-protection minimum."""
+    coord = make_coordinator(current_temp=16.0, target_temp=12.0, min_room_temp=17.0)
+    await _pid_tick(coord)
+    assert coord.last_expected_setpoint["living_room"] >= 17.0
 
 
 @pytest.mark.asyncio

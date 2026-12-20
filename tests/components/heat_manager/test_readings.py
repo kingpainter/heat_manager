@@ -23,6 +23,12 @@ def test_glitch_readings_are_rejected():
     assert sanity_clamp_temp(3000.0) is None
 
 
+def test_zero_reading_is_rejected():
+    """2026-12-20 (sensor screening B1): a 0.0 from a glitching sensor is not
+    a room temperature and must never reach the PID."""
+    assert sanity_clamp_temp(0.0) is None
+
+
 # ── seconds_since_report (v0.69.1) ───────────────────────────────────────────
 
 from datetime import UTC, datetime, timedelta  # noqa: E402

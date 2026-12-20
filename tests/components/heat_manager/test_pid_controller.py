@@ -10,7 +10,6 @@ import pytest
 
 from custom_components.heat_manager.engine.pid_controller import (
     DEFAULT_TRV_MAX_TEMP,
-    DEFAULT_TRV_MIN_TEMP,
     PidController,
 )
 
@@ -144,35 +143,44 @@ def test_custom_output_bounds():
 # ── power_to_setpoint ──────────────────────────────────────────────────────────
 
 
-def test_power_zero_returns_trv_min():
-    sp = PidController.power_to_setpoint(0.0, current_temp=20.0)
-    assert sp == pytest.approx(DEFAULT_TRV_MIN_TEMP)
+def test_power_zero_holds_base_temp():
+    """PID-redesign fase 1 (2026-12-20): 0 % power holds the base (target),
+    it no longer sends the global floor, which closed the valve."""
+    sp = PidController.power_to_setpoint(0.0, base_temp=20.0)
+    assert sp == pytest.approx(20.0)
 
 
 def test_power_one_returns_trv_max():
-    sp = PidController.power_to_setpoint(1.0, current_temp=20.0)
+    sp = PidController.power_to_setpoint(1.0, base_temp=20.0)
     assert sp == pytest.approx(DEFAULT_TRV_MAX_TEMP)
 
 
 def test_power_half_midpoint():
-    sp = PidController.power_to_setpoint(0.5, current_temp=20.0, trv_max=28.0)
+    sp = PidController.power_to_setpoint(0.5, base_temp=20.0, trv_max=28.0)
     assert sp == pytest.approx(24.0)
 
 
 def test_power_to_setpoint_custom_trv_max():
-    sp = PidController.power_to_setpoint(1.0, current_temp=21.0, trv_max=30.0)
+    sp = PidController.power_to_setpoint(1.0, base_temp=21.0, trv_max=30.0)
     assert sp == pytest.approx(30.0)
 
 
 def test_power_to_setpoint_rounds_to_one_decimal():
-    sp = PidController.power_to_setpoint(0.333, current_temp=20.0, trv_max=28.0)
+    sp = PidController.power_to_setpoint(0.333, base_temp=20.0, trv_max=28.0)
     assert sp == round(sp, 1)
 
 
-def test_power_to_setpoint_high_current_temp():
-    """If current > trv_max, result is clamped to trv_max."""
-    sp = PidController.power_to_setpoint(0.5, current_temp=32.0, trv_max=28.0)
+def test_power_to_setpoint_base_above_trv_max():
+    """If the base temperature exceeds trv_max, the result is clamped to trv_max."""
+    sp = PidController.power_to_setpoint(0.5, base_temp=32.0, trv_max=28.0)
     assert sp <= DEFAULT_TRV_MAX_TEMP
+
+
+def test_setpoint_never_below_base_temp():
+    """Fase 1 invariant: for any power the setpoint is at or above the target."""
+    for power in (0.0, 0.1, 0.5, 1.0):
+        sp = PidController.power_to_setpoint(power, base_temp=22.0, trv_max=25.0)
+        assert sp >= 22.0
 
 
 # ── Reset behaviour ────────────────────────────────────────────────────────────

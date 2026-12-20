@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from homeassistant.util.dt import utcnow
+
 from ..const import (
     CONF_CO2_SENSOR,
     CONF_DOOR_ROOM_A,
@@ -26,13 +28,14 @@ from ..const import (
     CONF_TRV_WINDOW_DETECTION,
     CONF_WIND_SPEED_SENSOR,
     CONF_WINDOW_SENSORS,
+    ROOM_SENSOR_MAX_AGE_SEC,
 )
 from ..engine.netatmo_backend import (
     TEMP_SOURCE_HOMEKIT,
     temp_source_order,
     window_source_open,
 )
-from ..engine.readings import sanity_clamp_temp
+from ..engine.readings import sanity_clamp_temp, seconds_since_report
 from .persistence import CoordinatorPersistence
 
 _LOGGER = logging.getLogger(__name__)
@@ -105,9 +108,10 @@ class CoordinatorSensors(CoordinatorPersistence):
             neighbor_pid = self.pid_controllers.get(neighbor_name)
             if neighbor_pid is None:
                 continue
-            neighbor_power = getattr(neighbor_pid, "_last_output", None)
-            if neighbor_power is None:
-                continue
+            # The power the neighbour actually delivers (after feedforward,
+            # solar gain and door reductions), not its raw PID output.
+            # 2026-12-20 screening A5.
+            neighbor_power = neighbor_pid.applied_output
             neighbor_climate_id = self.get_climate_entity(neighbor_name) or ""
             neighbor_temp = self.get_room_current_temp(
                 neighbor_name, neighbor_climate_id
@@ -337,21 +341,18 @@ class CoordinatorSensors(CoordinatorPersistence):
         report e.g. -200 or 3000 instead of going unavailable) also counts
         as unavailable rather than being fed into the PID/schedule logic.
         """
-        # 1. External room temperature sensor
+        # 1. External room temperature sensor — must be plausible and fresh
         for room in self.rooms:
             if room.get("room_name") != room_name:
                 continue
             entity_id = room.get(CONF_ROOM_TEMP_SENSOR) or None
             if entity_id:
-                state = self.hass.states.get(entity_id)
-                if state and state.state not in ("unknown", "unavailable"):
-                    try:
-                        val = sanity_clamp_temp(float(state.state))
-                        if val is not None:
-                            return val
-                    except (TypeError, ValueError):
-                        pass
-            break  # room found, external sensor absent or unavailable
+                val, reason = self._external_room_temp(room_name, entity_id)
+                if val is not None:
+                    self._room_sensor_fallback_logged.discard(room_name)
+                    return val
+                self._log_room_sensor_fallback(room_name, entity_id, reason)
+            break  # room found, external sensor absent, stale or unusable
 
         hk_id = self.get_homekit_climate_entity(room_name)
         for source in temp_source_order(self._entity_netatmo_backend(climate_id)):
@@ -366,6 +367,48 @@ class CoordinatorSensors(CoordinatorPersistence):
                 return val
 
         return None
+
+    def _external_room_temp(
+        self, room_name: str, entity_id: str
+    ) -> tuple[float | None, str]:
+        """(value, "") when the external room sensor is usable, else
+        (None, reason). Usable means reported, plausible (sanity_clamp_temp,
+        which rejects 0.0) and reported within ROOM_SENSOR_MAX_AGE_SEC. A
+        glitching or frozen sensor must not drive the PID (2026-12-20
+        screening B1/B2)."""
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in ("unknown", "unavailable"):
+            return None, "unavailable"
+        try:
+            val = sanity_clamp_temp(float(state.state))
+        except (TypeError, ValueError):
+            return None, "not a number"
+        if val is None:
+            return None, "outside the plausible range"
+        age = seconds_since_report(
+            utcnow(),
+            state.last_updated,
+            getattr(state, "last_reported", None),
+        )
+        if age is not None and age > ROOM_SENSOR_MAX_AGE_SEC:
+            return None, "stale"
+        return val, ""
+
+    def _log_room_sensor_fallback(
+        self, room_name: str, entity_id: str, reason: str
+    ) -> None:
+        """Log the fallback once per episode (screening B4): the PID regulates
+        on the TRV's own reading until the external sensor is usable again."""
+        if room_name in self._room_sensor_fallback_logged:
+            return
+        self._room_sensor_fallback_logged.add(room_name)
+        _LOGGER.warning(
+            "Room '%s': external temperature sensor %s is %s; the PID uses "
+            "the TRV's own reading until it recovers",
+            room_name,
+            entity_id,
+            reason,
+        )
 
     def _climate_current_temp(
         self, entity_id: str | None, bad_states: tuple[str, ...]

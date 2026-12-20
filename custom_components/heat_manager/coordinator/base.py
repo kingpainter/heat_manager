@@ -307,6 +307,10 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # alone because the cloud climate entity is unavailable — used only
         # to log one WARNING on entry and one INFO on recovery.
         self._pid_cloud_degraded: set[str] = set()
+        # 2026-12-20 (sensor screening B4): rooms currently regulating on the
+        # TRV's own reading because the external room sensor is unusable.
+        # Used to log the fallback once per episode, not every tick.
+        self._room_sensor_fallback_logged: set[str] = set()
         # Per-room target-temperature override from an active schedule/
         # calendar block — see engine/schedule_engine.py. Absent (no key)
         # for a room with no CONF_SCHEDULE_ENTITY configured, or whose

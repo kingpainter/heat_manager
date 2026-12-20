@@ -34,7 +34,7 @@ rules:
       Heat Manager does not connect to any external device or service.
       It only interacts with existing Home Assistant entities (climate,
       person, binary_sensor, weather). No authentication is required.
-  test-coverage: done  # 381 tests across 24 files — pyproject.toml with --cov-fail-under=40 (66.80% actual, v0.13.2)
+  test-coverage: done  # ~930 tests; coverage gate in pyproject.toml (75.49% i seneste pytest-kørsel, v0.74.x)
 
   # ── Gold ──────────────────────────────────────────────────────────────────
   devices: done  # coordinator.global_device_info() + room_device_info() — all entities assigned to devices

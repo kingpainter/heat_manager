@@ -48,16 +48,12 @@ from __future__ import annotations
 
 import logging
 
+from ..const import DEFAULT_TRV_MAX_TEMP
+
 _LOGGER = logging.getLogger(__name__)
 
 # Maximum absolute value of the integral accumulator (anti-windup)
 _INTEGRAL_MAX: float = 5.0
-
-# TRV setpoint ceiling when power = 1.0 (°C)
-DEFAULT_TRV_MAX_TEMP: float = 28.0
-
-# Floor setpoint when power = 0.0 (°C) — replaces the hardcoded 10 °C
-DEFAULT_TRV_MIN_TEMP: float = 10.0
 
 
 class PidController:
@@ -209,32 +205,37 @@ class PidController:
     @staticmethod
     def power_to_setpoint(
         power: float,
-        current_temp: float,
+        base_temp: float,
         trv_max: float = DEFAULT_TRV_MAX_TEMP,
-        trv_min: float = DEFAULT_TRV_MIN_TEMP,
     ) -> float:
         """
         Convert a PID power fraction (0–1) to a TRV temperature setpoint.
 
-        Formula (same as RoomMind's proportional boost):
-            setpoint = current + power × (trv_max − current)
+        PID-redesign fase 1 (2026-12-20):
+            setpoint = base + power × (trv_max − base)
+
+        ``base_temp`` is the room's effective target, max(target, min_room_temp),
+        never the current room temperature. The setpoint therefore never falls
+        below the target: at 0 % power it equals base_temp, so a room at or
+        above target holds its target instead of being sent the global floor,
+        which closed the valve completely.
 
         Edge cases
         ----------
-        - power == 0.0  →  trv_min (floor, not current)
+        - power <= 0.0  →  base_temp (hold the target)
         - power == 1.0  →  trv_max (full push)
-        - current > trv_max  →  result clamped to trv_max
+        - base_temp > trv_max  →  base_temp clamped to trv_max
 
         Returns
         -------
         float
             Rounded to one decimal place to avoid spammy TRV commands.
         """
+        base = min(float(base_temp), float(trv_max))
         if power <= 0.0:
-            return float(trv_min)
-        boosted = current_temp + power * (trv_max - current_temp)
-        clamped = max(trv_min, min(trv_max, boosted))
-        return round(clamped, 1)
+            return round(base, 1)
+        boosted = base + power * (trv_max - base)
+        return round(max(base, min(trv_max, boosted)), 1)
 
     def __repr__(self) -> str:
         return (
