@@ -332,10 +332,14 @@ class PresenceEngine:
                 )
 
         elif (
-            alarm_state == "disarmed"
-            or (alarm_state in ALARM_ARMED_STATES and alarm_state not in away_states)
-        ) and self.coordinator.someone_home() and not (
-            self.coordinator.controller.manual_away
+            (
+                alarm_state == "disarmed"
+                or (
+                    alarm_state in ALARM_ARMED_STATES and alarm_state not in away_states
+                )
+            )
+            and self.coordinator.someone_home()
+            and not (self.coordinator.controller.manual_away)
         ):
             # B4 FIX: re-evaluate presence on alarm disarm
             if self.coordinator.any_window_open():
