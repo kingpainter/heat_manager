@@ -122,7 +122,10 @@ async def test_cloud_write_inside_interval_is_held_back():
     await _pid_tick(coord)
 
     coord.hass.services.async_call.assert_not_called()
-    coord.record_trv_write_blocked.assert_called_once_with(_HK)
+    coord.record_trv_write_blocked.assert_called_once()
+    blocked_id, blocked_value = coord.record_trv_write_blocked.call_args.args
+    assert blocked_id == _HK
+    assert blocked_value == coord.last_expected_setpoint["living_room"]
     assert coord.last_expected_setpoint["living_room"] > 0.0
 
 

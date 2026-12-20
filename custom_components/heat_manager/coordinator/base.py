@@ -296,6 +296,10 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # v0.74.1: times when the cloud rate limit held a write back, per TRV
         # entity. In memory only. Read by trv_write_stats().
         self.trv_write_blocked: dict[str, deque[datetime]] = {}
+        # v0.74.2: last write the rate limit held back per TRV entity — when
+        # and which setpoint. Read by trv_write_stats() for the diagnostic
+        # sensor. In memory only.
+        self.trv_last_blocked: dict[str, tuple[datetime, float]] = {}
         # B27 (v0.60.3): rooms whose PID is currently running on HomeKit
         # alone because the cloud climate entity is unavailable — used only
         # to log one WARNING on entry and one INFO on recovery.
@@ -742,12 +746,15 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         log.append((now, service, value))
         self.trv_last_write_at[entity_id] = now
 
-    def record_trv_write_blocked(self, entity_id: str) -> None:
-        """Count one cloud write that the rate limit held back (v0.74.1)."""
+    def record_trv_write_blocked(self, entity_id: str, setpoint: float) -> None:
+        """Count one cloud write that the rate limit held back (v0.74.1), and
+        keep when and which setpoint it was (v0.74.2)."""
+        now = utcnow()
         log = self.trv_write_blocked.setdefault(
             entity_id, deque(maxlen=_TRV_WRITE_LOG_MAX)
         )
-        log.append(utcnow())
+        log.append(now)
+        self.trv_last_blocked[entity_id] = (now, setpoint)
 
     def trv_write_stats(self, room_name: str) -> dict[str, Any]:
         """Write attempts to every TRV of a room in the last 60 min and 24 h,
@@ -775,6 +782,7 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
                 blocked = self.trv_write_blocked.get(eid, ())
                 blocked_recent = [t for t in blocked if t >= day_ago]
                 blocked_hour = sum(1 for t in blocked_recent if t >= hour_ago)
+                last_blocked = self.trv_last_blocked.get(eid)
                 per_trv[eid] = {
                     "writes_60m": hour,
                     "blocked_60m": blocked_hour,
@@ -783,6 +791,12 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
                     "last_write": last[0].isoformat() if last else None,
                     "last_service": last[1] if last else None,
                     "last_value": last[2] if last else None,
+                    "last_blocked_at": (
+                        last_blocked[0].isoformat() if last_blocked else None
+                    ),
+                    "last_blocked_value": (
+                        last_blocked[1] if last_blocked else None
+                    ),
                 }
                 total_hour += hour
                 total_blocked_hour += blocked_hour
