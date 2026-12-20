@@ -492,21 +492,22 @@ class CoordinatorPid(CoordinatorIssues):
                             continue
 
                     # No default: a missing attribute must not be read as 0 °C.
-                    trv_current_setpoint = trv_state.attributes.get("temperature")
-                    try:
-                        trv_current_setpoint = float(trv_current_setpoint)
-                    except (TypeError, ValueError):
-                        # 3.1 fix: a malformed/non-numeric setpoint attribute must
-                        # not abort the PID tick for every remaining room — skip
-                        # just this TRV and let the command below correct it.
-                        _LOGGER.debug(
-                            "PID tick [%s]: non-numeric current setpoint %r on %s"
-                            " — falling back to last written setpoint",
-                            room_name,
-                            trv_current_setpoint,
-                            trv_write_id,
-                        )
-                        trv_current_setpoint = None
+                    raw_setpoint: Any = trv_state.attributes.get("temperature")
+                    trv_current_setpoint: float | None = None
+                    if raw_setpoint is not None:
+                        try:
+                            trv_current_setpoint = float(raw_setpoint)
+                        except (TypeError, ValueError):
+                            # 3.1 fix: a malformed/non-numeric setpoint attribute
+                            # must not abort the PID tick for every remaining room
+                            # — fall back to the last setpoint written below.
+                            _LOGGER.debug(
+                                "PID tick [%s]: non-numeric current setpoint %r on %s"
+                                " — falling back to last written setpoint",
+                                room_name,
+                                raw_setpoint,
+                                trv_write_id,
+                            )
 
                     if trv_current_setpoint is not None:
                         if abs(trv_setpoint - trv_current_setpoint) < 0.5:
