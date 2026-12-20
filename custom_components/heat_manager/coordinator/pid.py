@@ -491,7 +491,8 @@ class CoordinatorPid(CoordinatorIssues):
                         ):
                             continue
 
-                    trv_current_setpoint = trv_state.attributes.get("temperature", 0.0)
+                    # No default: a missing attribute must not be read as 0 °C.
+                    trv_current_setpoint = trv_state.attributes.get("temperature")
                     try:
                         trv_current_setpoint = float(trv_current_setpoint)
                     except (TypeError, ValueError):
@@ -500,18 +501,25 @@ class CoordinatorPid(CoordinatorIssues):
                         # just this TRV and let the command below correct it.
                         _LOGGER.debug(
                             "PID tick [%s]: non-numeric current setpoint %r on %s"
-                            " — sending setpoint anyway",
+                            " — falling back to last written setpoint",
                             room_name,
                             trv_current_setpoint,
                             trv_write_id,
                         )
                         trv_current_setpoint = None
 
-                    if (
-                        trv_current_setpoint is not None
-                        and abs(trv_setpoint - trv_current_setpoint) < 0.5
-                    ):
-                        continue
+                    if trv_current_setpoint is not None:
+                        if abs(trv_setpoint - trv_current_setpoint) < 0.5:
+                            continue
+                    else:
+                        # No readable setpoint on the TRV: compare against
+                        # what we last wrote to it, so an unchanged value is
+                        # not re-sent to the cloud every tick.
+                        last_written = self.trv_last_written_setpoint.get(trv_write_id)
+                        if last_written is not None and (
+                            abs(trv_setpoint - last_written) < 0.5
+                        ):
+                            continue
 
                     try:
                         # 2026-09-16 (deep-dive audit fix — highest priority
@@ -537,6 +545,7 @@ class CoordinatorPid(CoordinatorIssues):
                             {"temperature": trv_setpoint},
                             needs_delay=self.trv_needs_cloud_delay(trv),
                         )
+                        self.trv_last_written_setpoint[trv_write_id] = trv_setpoint
                         _LOGGER.debug(
                             "PID tick [%s] (%s): target=%.1f cur=%.1f pwr=%.2f → %.1f°C"
                             "  (heating_power_request=%s%%)",

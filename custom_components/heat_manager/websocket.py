@@ -414,6 +414,16 @@ async def ws_set_room_temp(
         connection.send_error(msg["id"], "service_error", str(err))
         return
 
+    # Nothing was written (no TRV had a writable entity): report it instead of
+    # a false success, so the panel does not show the command as applied.
+    if write_entity is None:
+        connection.send_error(
+            msg["id"],
+            "no_write_entity",
+            f"No writable TRV for room '{room_name}'",
+        )
+        return
+
     connection.send_result(
         msg["id"],
         {

@@ -276,6 +276,11 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         # change apart from Heat Manager's own last write, without having
         # to instrument every write call-site individually.
         self.last_expected_setpoint: dict[str, float] = {}
+        # Last setpoint PID actually wrote to each TRV write entity (keyed by
+        # entity_id). Used as the dedupe reference when the TRV's own
+        # `temperature` attribute is missing or unreadable, so the PID does not
+        # re-send the same value to the cloud every tick.
+        self.trv_last_written_setpoint: dict[str, float] = {}
         # B27 (v0.60.3): rooms whose PID is currently running on HomeKit
         # alone because the cloud climate entity is unavailable — used only
         # to log one WARNING on entry and one INFO on recovery.
