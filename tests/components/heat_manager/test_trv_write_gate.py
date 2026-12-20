@@ -70,12 +70,13 @@ def test_change_exactly_at_bypass_delta_bypasses():
 
 
 def test_state_flip_inside_state_window_blocked():
-    # last write was 400 s ago (past the 300 s interval, before 600 s state
-    # window), heating -> released: held back.
+    # Last write 400 s ago (past the 300 s interval, before the 600 s state
+    # window). 20.5 is heating against a 20.0 room, 19.9 is released. The
+    # change is 0.6 °C, below the 2 °C bypass, so only the state rule applies.
     assert not _gate(
         last_write_at=_T0 - timedelta(seconds=400),
-        last_written=22.0,
-        new_setpoint=19.0,
+        last_written=20.5,
+        new_setpoint=19.9,
         current_temp=20.0,
     )
 
@@ -83,8 +84,8 @@ def test_state_flip_inside_state_window_blocked():
 def test_state_flip_after_state_window_allowed():
     assert _gate(
         last_write_at=_T0 - timedelta(seconds=700),
-        last_written=22.0,
-        new_setpoint=19.0,
+        last_written=20.5,
+        new_setpoint=19.9,
         current_temp=20.0,
     )
 

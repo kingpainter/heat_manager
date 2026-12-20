@@ -46,6 +46,5 @@ def should_write_setpoint(
         return False
     was_heating = last_written > current_temp
     will_heat = new_setpoint > current_temp
-    if was_heating != will_heat and elapsed < min_state_sec:
-        return False
-    return True
+    flips = was_heating != will_heat
+    return not (flips and elapsed < min_state_sec)
