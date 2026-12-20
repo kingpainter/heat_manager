@@ -87,6 +87,7 @@ plan's own recommendation to let this run a full heating season first.
 from __future__ import annotations
 
 import logging
+import math
 import re
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -594,7 +595,7 @@ class CalibrationEngine:
         a plain number for `number.*`, or the parsed numeric equivalent of
         the currently-selected option for `select.*`."""
         if domain == "number":
-            return self._read_float(entity_id)
+            return self._read_offset(entity_id)
         state = self.coordinator.hass.states.get(entity_id)
         if state is None or state.state in ("unknown", "unavailable"):
             return None
@@ -639,6 +640,23 @@ class CalibrationEngine:
             return sanity_clamp_temp(float(state.state))
         except (TypeError, ValueError):
             return None
+
+    def _read_offset(self, entity_id: str) -> float | None:
+        """Current offset of a `number.*` calibration entity.
+
+        Deliberately NOT run through sanity_clamp_temp: an offset of 0.0 or
+        a few degrees either way is a valid value and must not read as None.
+        Reading it as None made the engine treat it as 0.0 and reintroduced
+        the 0.9.2 write oscillation (found in CI 2026-12-21).
+        """
+        state = self.coordinator.hass.states.get(entity_id)
+        if state is None or state.state in ("unknown", "unavailable"):
+            return None
+        try:
+            value = float(state.state)
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) else None
 
     def _read_trv_raw_temperature(self, climate_entity: str) -> float | None:
         """Return the TRV's own current_temperature reading.

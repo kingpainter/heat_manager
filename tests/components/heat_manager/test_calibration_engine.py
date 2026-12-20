@@ -161,8 +161,9 @@ async def test_first_tick_writes_offset():
 
 @pytest.mark.asyncio
 async def test_offset_is_clamped_to_max():
+    """Residual of +16 °C (plausible room temp 21 vs TRV 5) must clamp to MAX."""
     coord = _make_coordinator(rooms=[_room()])
-    coord.hass.states.get = MagicMock(side_effect=_states_get(truth=50.0, raw=0.0))
+    coord.hass.states.get = MagicMock(side_effect=_states_get(truth=21.0, raw=5.0))
     engine = CalibrationEngine(coord)
     await engine.async_tick()
     call_args = coord.hass.services.async_call.call_args
@@ -171,8 +172,9 @@ async def test_offset_is_clamped_to_max():
 
 @pytest.mark.asyncio
 async def test_offset_is_clamped_to_min():
+    """Residual of -15 °C (plausible room temp 6 vs TRV 21) must clamp to MIN."""
     coord = _make_coordinator(rooms=[_room()])
-    coord.hass.states.get = MagicMock(side_effect=_states_get(truth=0.0, raw=50.0))
+    coord.hass.states.get = MagicMock(side_effect=_states_get(truth=6.0, raw=21.0))
     engine = CalibrationEngine(coord)
     await engine.async_tick()
     call_args = coord.hass.services.async_call.call_args

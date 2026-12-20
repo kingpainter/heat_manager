@@ -318,19 +318,20 @@ async def test_pid_sends_setpoint_when_delta_large_enough():
     assert call_args[0][2]["temperature"] > 22.0
 
 
-# ── No call when TRV is already at the PID floor ──────────────────────────────
+# ── No call when TRV is already at the PID target ─────────────────────────────
 
 
 @pytest.mark.asyncio
-async def test_pid_no_call_when_setpoint_already_at_trv_min():
+async def test_pid_no_call_when_setpoint_already_at_target():
     """
-    Room at target (error=0) → power=0 → trv_setpoint=trv_min=10.
-    Climate already reports setpoint=10 → delta=0 < 0.5 → no call.
+    Room at target (error=0) → power=0 → trv_setpoint = target (22).
+    Fase 1 (2026-12-20): 0 % demand holds the target, not the floor.
+    Climate already reports setpoint=22 → delta=0 < 0.5 → no call.
     """
     coord = make_coordinator(current_temp=22.0, target_temp=22.0)
     cs = MagicMock()
     cs.state = "heat"
-    cs.attributes = {"current_temperature": 22.0, "temperature": 10.0}
+    cs.attributes = {"current_temperature": 22.0, "temperature": 22.0}
     coord.hass.states.get = MagicMock(return_value=cs)
     await _pid_tick(coord)
     coord.hass.services.async_call.assert_not_called()
@@ -401,9 +402,10 @@ async def test_bug_b_pid_2_no_call_when_delta_below_threshold():
     Setup: current_temperature=21.8, comfort_temp (PID target)=22.0
     error = 22.0 - 21.8 = 0.2
     power = Kp * 0.2 = 0.5 * 0.2 = 0.1  (Ki=0 for clean math)
-    trv_setpoint = 21.8 + 0.1 * (28.0 - 21.8) = 21.8 + 0.62 = 22.42 → rounds to 22.4
-    current climate setpoint = 22.0
-    delta = |22.4 - 22.0| = 0.4 < 0.5 → no service call.
+    Fase 1 mapping: base = target 22.0, so
+    trv_setpoint = 22.0 + 0.1 * (28.0 - 22.0) = 22.6
+    current climate setpoint = 22.5
+    delta = |22.6 - 22.5| = 0.1 < 0.5 → no service call.
     """
     coord = MagicMock()
     coord.pid_enabled = True
@@ -438,10 +440,10 @@ async def test_bug_b_pid_2_no_call_when_delta_below_threshold():
     # as the PID target on the HomeKit path.
     cs.attributes = {"current_temperature": 21.8, "temperature": 99.0}
     # The HomeKit write entity reports the setpoint the suppress-check
-    # compares against: 22.0, i.e. 0.4 °C from the computed 22.4.
+    # compares against: 22.5, i.e. 0.1 °C from the computed 22.6.
     hk = MagicMock()
     hk.state = "heat"
-    hk.attributes = {"current_temperature": 21.8, "temperature": 22.0}
+    hk.attributes = {"current_temperature": 21.8, "temperature": 22.5}
     coord.hass = MagicMock()
     coord.hass.states.get = MagicMock(
         side_effect=lambda eid: hk if eid == "climate.kitchen_homekit" else cs

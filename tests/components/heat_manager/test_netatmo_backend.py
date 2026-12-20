@@ -233,7 +233,11 @@ def _temp_coordinator(platform: str | None, states: dict) -> MagicMock:
     coord.rooms = [{"room_name": "Kitchen"}]
     coord.get_homekit_climate_entity = MagicMock(return_value="climate.valve_1")
     coord.hass.states.get = MagicMock(side_effect=lambda eid: states.get(eid))
-    for name in ("get_room_current_temp", "_climate_current_temp"):
+    for name in (
+        "get_room_current_temp",
+        "_climate_current_temp",
+        "_external_room_temp",
+    ):
         setattr(
             coord,
             name,
@@ -277,7 +281,14 @@ def test_core_skips_homekit_reporting_off():
 
 
 def test_external_room_sensor_still_wins():
-    states = {**BOTH, "sensor.kitchen_temp": SimpleNamespace(state="21.3")}
+    from datetime import datetime, timezone
+
+    # A fresh report: _external_room_temp() rejects stale readings, so the
+    # stub needs a real last_updated (SimpleNamespace has none by default).
+    fresh = SimpleNamespace(
+        state="21.3", last_updated=datetime.now(timezone.utc)
+    )
+    states = {**BOTH, "sensor.kitchen_temp": fresh}
     coord = _temp_coordinator("net_trv", states)
     coord.rooms = [{"room_name": "Kitchen", "room_temp_sensor": "sensor.kitchen_temp"}]
     with _patch_registry(coord):
