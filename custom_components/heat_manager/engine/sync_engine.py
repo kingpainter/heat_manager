@@ -54,6 +54,7 @@ from ..const import (
     ControllerState,
     RoomState,
 )
+from .trv_reading import readable_trv_setpoint
 
 if TYPE_CHECKING:
     from ..coordinator import HeatManagerCoordinator
@@ -153,12 +154,9 @@ class SyncEngine:
         if expected is None:
             return  # PID hasn't established an expectation yet — nothing to compare
 
-        raw_temp = new_state.attributes.get("temperature")
-        if raw_temp is None:
-            return
-        try:
-            observed = float(raw_temp)
-        except (TypeError, ValueError):
+        # v0.73.6: a 0 from Netatmo is a transient, not a manual change.
+        observed = readable_trv_setpoint(new_state.attributes.get("temperature"))
+        if observed is None:
             return
 
         if abs(observed - expected) < SYNC_CHANGE_THRESHOLD:
@@ -209,12 +207,8 @@ class SyncEngine:
         expected = self.coordinator.last_expected_setpoint.get(room_name)
         if expected is None:
             return
-        raw_temp = state.attributes.get("temperature")
-        if raw_temp is None:
-            return
-        try:
-            observed = float(raw_temp)
-        except (TypeError, ValueError):
+        observed = readable_trv_setpoint(state.attributes.get("temperature"))
+        if observed is None:
             return
         if abs(observed - expected) < SYNC_CHANGE_THRESHOLD:
             return  # resolved itself (e.g. Heat Manager's own write finally landed)

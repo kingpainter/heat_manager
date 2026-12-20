@@ -38,6 +38,7 @@ from ..engine.pid_adjustments import (
     weather_compensation_feedforward,
 )
 from ..engine.pid_controller import PidController
+from ..engine.trv_reading import readable_trv_setpoint
 from .issues import CoordinatorIssues
 
 _LOGGER = logging.getLogger(__name__)
@@ -491,23 +492,13 @@ class CoordinatorPid(CoordinatorIssues):
                         ):
                             continue
 
-                    # No default: a missing attribute must not be read as 0 °C.
-                    raw_setpoint: Any = trv_state.attributes.get("temperature")
-                    trv_current_setpoint: float | None = None
-                    if raw_setpoint is not None:
-                        try:
-                            trv_current_setpoint = float(raw_setpoint)
-                        except (TypeError, ValueError):
-                            # 3.1 fix: a malformed/non-numeric setpoint attribute
-                            # must not abort the PID tick for every remaining room
-                            # — fall back to the last setpoint written below.
-                            _LOGGER.debug(
-                                "PID tick [%s]: non-numeric current setpoint %r on %s"
-                                " — falling back to last written setpoint",
-                                room_name,
-                                raw_setpoint,
-                                trv_write_id,
-                            )
+                    # v0.73.6: 0, a missing attribute and a non-numeric value
+                    # all count as unreadable. Netatmo reports a transient 0
+                    # right after a schedule switch; reading that as the real
+                    # setpoint made every tick re-send the target.
+                    trv_current_setpoint: float | None = readable_trv_setpoint(
+                        trv_state.attributes.get("temperature")
+                    )
 
                     if trv_current_setpoint is not None:
                         if abs(trv_setpoint - trv_current_setpoint) < 0.5:

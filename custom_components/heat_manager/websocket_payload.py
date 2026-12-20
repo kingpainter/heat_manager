@@ -115,6 +115,7 @@ from .const import (
 )
 from .engine.mold import is_mold_risk
 from .engine.readings import seconds_since_report
+from .engine.trv_reading import readable_trv_setpoint
 from .frontend_translations import text_ref
 
 if TYPE_CHECKING:
@@ -658,7 +659,11 @@ def build_state_payload(
                 # Manager's own pid_power further down instead. 2026-10-30:
                 # the raw value was still read into an unused local
                 # (ruff F841) — no longer read at all.
-                cloud_temperature = _coerce_float(cs.attributes.get("temperature"))
+                # v0.73.6: a transient 0 from Netatmo is shown as unknown (None),
+                # not as a 0 °C setpoint.
+                cloud_temperature = readable_trv_setpoint(
+                    cs.attributes.get("temperature")
+                )
                 cloud_hvac_action = cs.attributes.get("hvac_action")
                 cloud_preset_mode = cs.attributes.get("preset_mode")
                 cloud_preset_modes = cs.attributes.get("preset_modes")
