@@ -96,9 +96,7 @@ async def test_permanent_override_has_no_expiry(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_restore_zigbee_room_sends_heat_mode(monkeypatch):
-    coord = _coord(
-        [{"climate_entity": _EID, "trv_type": "zigbee"}], write_entity=_EID
-    )
+    coord = _coord([{"climate_entity": _EID, "trv_type": "zigbee"}], write_entity=_EID)
 
     connection = await _call(monkeypatch, coord, temperature=None)
 
@@ -112,9 +110,7 @@ async def test_restore_zigbee_room_sends_heat_mode(monkeypatch):
 async def test_unknown_room_is_not_found(monkeypatch):
     coord = _coord([{"climate_entity": _EID}], write_entity=_EID)
 
-    connection = await _call(
-        monkeypatch, coord, room_name="Ukendt", temperature=21.0
-    )
+    connection = await _call(monkeypatch, coord, room_name="Ukendt", temperature=21.0)
 
     assert connection.send_error.call_args.args[1] == "not_found"
     coord.async_call_climate_service.assert_not_called()
