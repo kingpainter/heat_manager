@@ -8,7 +8,7 @@ local write is never gated.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,7 +18,7 @@ from test_pid_tick import _pid_tick, make_coordinator
 from custom_components.heat_manager.engine.pid_controller import PidController
 from custom_components.heat_manager.engine.trv_write_gate import should_write_setpoint
 
-_T0 = datetime(2026, 12, 20, 18, 0, 0, tzinfo=timezone.utc)
+_T0 = datetime(2026, 12, 20, 18, 0, 0, tzinfo=UTC)
 _HK = "climate.living_room_homekit"
 
 
