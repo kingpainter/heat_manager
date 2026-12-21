@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -281,13 +282,11 @@ def test_core_skips_homekit_reporting_off():
 
 
 def test_external_room_sensor_still_wins():
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     # A fresh report: _external_room_temp() rejects stale readings, so the
     # stub needs a real last_updated (SimpleNamespace has none by default).
-    fresh = SimpleNamespace(
-        state="21.3", last_updated=datetime.now(timezone.utc)
-    )
+    fresh = SimpleNamespace(state="21.3", last_updated=datetime.now(UTC))
     states = {**BOTH, "sensor.kitchen_temp": fresh}
     coord = _temp_coordinator("net_trv", states)
     coord.rooms = [{"room_name": "Kitchen", "room_temp_sensor": "sensor.kitchen_temp"}]
