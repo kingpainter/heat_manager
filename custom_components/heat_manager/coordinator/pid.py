@@ -486,9 +486,10 @@ class CoordinatorPid(CoordinatorIssues):
                 write_state = self.hass.states.get(write_id)
                 # The helper runs first so the unavailable timer always
                 # updates; the None check narrows the type for mypy.
-                if self._skip_pid_write_tick(
-                    pid, write_id, write_state
-                ) or write_state is None:
+                if (
+                    self._skip_pid_write_tick(pid, write_id, write_state)
+                    or write_state is None
+                ):
                     continue
 
                 # ── Send the same computed setpoint to every TRV in the room ──
