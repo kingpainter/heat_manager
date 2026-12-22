@@ -9,6 +9,15 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.7] — 2026-12-22
+
+### Fixed
+
+- Card editor: boost temperature input now uses the same range as the integration (15–32 °C). It previously started at 18 °C.
+- Panel and mobile card: the "Boost" labels (controller button, room badge, card section and button) and the "OK" feedback after restoring or forcing a room are now translated.
+
+- **Update required:** Hard-reload the browser (Ctrl+F5) or clear the mobile app frontend cache. No Python changes, so a restart is not needed.
+
 ## [0.74.6] — 2026-12-22
 
 ### Fixed

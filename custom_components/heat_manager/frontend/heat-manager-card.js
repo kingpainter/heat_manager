@@ -1497,13 +1497,13 @@ class HeatManagerCard extends HTMLElement {
 
       <div class="section-box">
         <div class="section-header">
-          <div class="section-title">Boost</div>
+          <div class="section-title">${_hmT("card.boost_section")}</div>
           <div class="section-badge" style="background:rgba(249,115,22,0.12);color:var(--amber)">
             ${this._config.boost_temp ?? 24}°C · ${this._config.boost_minutes ?? 30} min
           </div>
         </div>
         <div class="boost-row">
-          <button id="boost-btn" class="boost-btn">🔥 Boost</button>
+          <button id="boost-btn" class="boost-btn">🔥 ${_hmT("card.boost_btn")}</button>
           <div class="boost-info">
             ${_hmT("card.boost_info", { temp: this._config.boost_temp ?? 24, minutes: this._config.boost_minutes ?? 30 })}
           </div>
@@ -2187,7 +2187,7 @@ class HeatManagerCardEditor extends HTMLElement {
       <div class="section-title">${_hmT("editor.boost")}</div>
       <div class="field">
         <label>${_hmT("editor.boost_temp")}</label>
-        <input id="boost-temp" type="number" min="18" max="30" step="0.5"
+        <input id="boost-temp" type="number" min="15" max="32" step="0.5"
           value="${this._esc(String(c.boost_temp ?? 24))}" placeholder="24">
       </div>
       <div class="field">

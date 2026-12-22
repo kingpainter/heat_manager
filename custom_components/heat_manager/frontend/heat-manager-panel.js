@@ -1007,7 +1007,7 @@ class HeatManagerPanel extends HTMLElement {
             temperature: null,   // null = restore schedule
             duration_min: 0,
           });
-          btn.textContent = "↺ OK";
+          btn.textContent = "↺ " + this._t("ctrl.ok");
         } catch (e) {
           btn.textContent = "↺ " + this._t("rooms.error");
           this._showToast(this._t("rooms.reset_failed", { room: roomName }), "error"); // v0.3.9
@@ -1030,7 +1030,7 @@ class HeatManagerPanel extends HTMLElement {
           await this._hass.callService("heat_manager", "force_room_on", {
             room_name: roomName,
           });
-          btn.textContent = "⚡ OK";
+          btn.textContent = "⚡ " + this._t("ctrl.ok");
         } catch (e) {
           btn.textContent = "⚡ " + this._t("rooms.error");
           this._showToast(this._t("rooms.force_failed", { room: roomName }), "error");
@@ -2720,7 +2720,7 @@ class HeatManagerPanel extends HTMLElement {
             <button id="ctrl-btn-away" class="ctrl-btn" data-action="away"
               title="${this._t("ctrl.away_title")}">🏠 ${this._t("ctrl.btn_away")}</button>
             <button id="ctrl-btn-boost" class="ctrl-btn ctrl-btn-boost" data-action="boost"
-              title="${this._t("ctrl.boost_title")}">⚡ Boost</button>
+              title="${this._t("ctrl.boost_title")}">⚡ ${this._t("ctrl.btn_boost")}</button>
           </div>
           <div class="ctrl-pause-row">
             <span class="ctrl-pause-label">${this._t("ctrl.pause_duration")}</span>
@@ -3263,7 +3263,7 @@ class HeatManagerPanel extends HTMLElement {
       : "";
     // Boost badge
     const boostBadge = room.boost_active
-      ? `<div class="room-boost-badge">⚡ Boost</div>`
+      ? `<div class="room-boost-badge">⚡ ${this._t("ctrl.btn_boost")}</div>`
       : "";
     // v0.9.0: blocking-sources badge (controller_off/controller_pause only —
     // window/presence are already shown via the state pill)

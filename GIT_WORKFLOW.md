@@ -136,3 +136,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.3.2 | 2026-03-29 | Patch | Fixed B-429 (Netatmo API rate limit on concurrent calls via asyncio.Lock), meteorological seasons (Spring/Autumn) |
 | 0.3.3 | 2026-04-21 | Patch | Logo served as static HTTP path (shadow DOM fix), removed "Energi i dag" overview section (always-zero clutter) |
 | 0.74.6 | 2026-12-22 | Patch | Boost duration chooser (panel and mobile card), two-press On/Off/Fravær, away_active flag, WebSocket config bounds, panel quick-stat and refresh fixes |
+| 0.74.7 | 2026-12-22 | Patch | Frontend: translated Boost and OK labels, card editor boost temperature range aligned to 15–32 °C |
