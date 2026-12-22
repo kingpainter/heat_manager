@@ -41,6 +41,8 @@ def _make_coordinator(entry_options: dict | None = None) -> MagicMock:
     coord.hass = MagicMock()
     coord.hass.config_entries.async_update_entry = MagicMock()
 
+    # Snapshots only keep rooms that still exist in the config.
+    coord.rooms = [{"room_name": n} for n in ("Bathroom", "Kitchen", "Hallway")]
     coord.room_states = {}
     coord.room_override_source = {}
     coord.room_override_expires_at = {}

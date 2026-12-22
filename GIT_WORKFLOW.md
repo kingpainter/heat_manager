@@ -137,3 +137,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.3.3 | 2026-04-21 | Patch | Logo served as static HTTP path (shadow DOM fix), removed "Energi i dag" overview section (always-zero clutter) |
 | 0.74.6 | 2026-12-22 | Patch | Boost duration chooser (panel and mobile card), two-press On/Off/Fravær, away_active flag, WebSocket config bounds, panel quick-stat and refresh fixes |
 | 0.74.7 | 2026-12-22 | Patch | Frontend: translated Boost and OK labels, card editor boost temperature range aligned to 15–32 °C |
+| 0.74.8 | 2026-12-22 | Patch | Room deletion/rename cleans up doors and room state, calibration pruning, Æ/Ø/Å room lookup in mobile card, away colour in topbar, translated Boost/OK labels |

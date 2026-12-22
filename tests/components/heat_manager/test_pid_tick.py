@@ -692,12 +692,15 @@ async def test_bug_b21_homekit_path_uses_comfort_temp_not_cloud_schedule():
     # driven by outdoor feedforward/anti-windup noise, never one implying a
     # large positive error toward 26°C.
     await _pid_tick(coord)
-    if coord.hass.services.async_call.await_count:
-        sent_temp = coord.hass.services.async_call.call_args[0][2]["temperature"]
-        # A 6°C error (target=26) would saturate power at 1.0 → setpoint
-        # would equal trv_max (28.0). A ~0°C error (target=21) stays far
-        # below that ceiling.
-        assert sent_temp < 25.0
+    # Zero writes is acceptable (dedupe/hold); every write that is made must
+    # stay far below the 26°C-driven ceiling.
+    for call in coord.hass.services.async_call.call_args_list:
+        sent_temp = call[0][2].get("temperature")
+        if sent_temp is not None:
+            # A 6°C error (target=26) would saturate power at 1.0 → setpoint
+            # would equal trv_max (28.0). A ~0°C error (target=21) stays far
+            # below that ceiling.
+            assert sent_temp < 25.0
 
 
 # ── B18: multi-TRV grouping — one PID loop, N identical outputs ───────────────

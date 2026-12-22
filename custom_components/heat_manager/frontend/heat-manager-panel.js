@@ -393,10 +393,13 @@ class HeatManagerPanel extends HTMLElement {
     const colors = {
       on:    { bg:"rgba(251,146,60,0.2)", color:"#fed7aa", border:"#f97316" },
       pause: { bg:"rgba(234,179,8,0.15)", color:"#fef08a", border:"#ca8a04" },
+      away:  { bg:"rgba(59,130,246,0.15)", color:"#bfdbfe", border:"#3b82f6" },
       off:   { bg:"rgba(148,163,184,0.1)", color:"#94a3b8", border:"rgba(148,163,184,0.3)" },
     };
-    const c = colors[ctrl] ?? colors.off;
-    badge.textContent       = this._ctrlTitle(this._heroState(ctrl));
+    // Colour follows the label: "on" + away shows the Fravær (away) badge.
+    const hero = this._heroState(ctrl);
+    const c = colors[hero] ?? colors.off;
+    badge.textContent       = this._ctrlTitle(hero);
     badge.style.background  = c.bg;
     badge.style.color       = c.color;
     badge.style.borderColor = c.border;
@@ -820,7 +823,7 @@ class HeatManagerPanel extends HTMLElement {
   // _startPauseCountdown() below. boost_remaining_minutes comes from the
   // coordinator's own backend auto-expiry (boost_expires_at) — this timer
   // only counts down the locally-cached copy for a smooth display between
-  // the 30 s periodic _load() polls; the backend remains authoritative.
+  // the 60 s periodic _load() polls; the backend remains authoritative.
   _startBoostCountdown() {
     clearInterval(this._boostTimer);
     const anyBoostActive = (this._data?.rooms ?? []).some(r => r.boost_active);

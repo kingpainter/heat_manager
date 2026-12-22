@@ -992,6 +992,21 @@ def _person_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
     )
 
 
+def _rename_room_in_doors(
+    doors: list[dict[str, Any]], old_name: str, new_name: str
+) -> list[dict[str, Any]]:
+    """Point every door that referred to old_name at new_name."""
+    renamed: list[dict[str, Any]] = []
+    for door in doors:
+        door = dict(door)
+        if door.get(CONF_DOOR_ROOM_A) == old_name:
+            door[CONF_DOOR_ROOM_A] = new_name
+        if door.get(CONF_DOOR_ROOM_B) == old_name:
+            door[CONF_DOOR_ROOM_B] = new_name
+        renamed.append(door)
+    return renamed
+
+
 def _door_schema(
     defaults: dict[str, Any] | None = None, room_names: list[str] | None = None
 ) -> probatio.Schema:
@@ -1537,8 +1552,20 @@ class HeatManagerOptionsFlow(config_entries.OptionsFlow):
                 updated = [
                     r for r in current_rooms if r.get(CONF_ROOM_NAME) != room_name
                 ]
+                # Remove doors that touched the deleted room, so they do not
+                # linger in the panel or in the door menu.
+                doors = [
+                    d
+                    for d in self._current().get(CONF_DOORS, [])
+                    if d.get(CONF_DOOR_ROOM_A) != room_name
+                    and d.get(CONF_DOOR_ROOM_B) != room_name
+                ]
                 return self.async_create_entry(
-                    data={**self._current(), CONF_ROOMS: updated}
+                    data={
+                        **self._current(),
+                        CONF_ROOMS: updated,
+                        CONF_DOORS: doors,
+                    }
                 )
 
         options = [
@@ -1678,8 +1705,16 @@ class HeatManagerOptionsFlow(config_entries.OptionsFlow):
                     ]
                 else:
                     updated_rooms = [*self._rooms, self._room_draft]
+                doors = self._current().get(CONF_DOORS, [])
+                new_name = self._room_draft.get(CONF_ROOM_NAME, "")
+                if original_name is not None and new_name != original_name:
+                    doors = _rename_room_in_doors(doors, original_name, new_name)
                 return self.async_create_entry(
-                    data={**self._current(), CONF_ROOMS: updated_rooms}
+                    data={
+                        **self._current(),
+                        CONF_ROOMS: updated_rooms,
+                        CONF_DOORS: doors,
+                    }
                 )
 
         options = [

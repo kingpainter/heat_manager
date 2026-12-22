@@ -747,11 +747,15 @@ class CalibrationEngine:
         except (ValueError, TypeError):
             return
 
+        # Rooms deleted since the snapshot was saved must not keep learning
+        # state: only restore keys for rooms that still exist in the config.
+        known = {r.get("room_name") for r in self.coordinator.rooms}
+
         def _restore_dict(field: str) -> dict[tuple[str, bool], float]:
             result: dict[tuple[str, bool], float] = {}
             for raw_key, value in (snap.get(field) or {}).items():
                 key = self._str_to_key(raw_key)
-                if key is not None:
+                if key is not None and key[0] in known:
                     result[key] = value
             return result
 
@@ -762,11 +766,13 @@ class CalibrationEngine:
         self._heatup_sample_count = {
             key: int(value)
             for raw_key, value in (snap.get("sample_count") or {}).items()
-            if (key := self._str_to_key(raw_key)) is not None
+            if (key := self._str_to_key(raw_key)) is not None and key[0] in known
         }
         last_written = snap.get("last_written")
         if isinstance(last_written, dict):
-            self._last_written = dict(last_written)
+            self._last_written = {
+                name: value for name, value in last_written.items() if name in known
+            }
         _LOGGER.info(
             "Restored heat-up-rate learning: %d regression key(s), "
             "%d calibration offset(s)",

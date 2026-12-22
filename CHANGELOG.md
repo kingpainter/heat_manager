@@ -9,9 +9,19 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.8] — 2026-12-22
+
 ### Fixed
 
 - Mobile card: rooms with æ, ø or å in their name (e.g. Køkken, Badeværelse) now find their state sensor. The card matched the entity_id suffix, but HA transliterates those letters (sensor.kokken_state), so the room showed "normal" and hid blocking sources. The lookup now uses the room_name attribute.
+- Deleting a room no longer leaves its interior doors behind. Doors that touch a deleted room are removed in the config flow, and doors whose room is missing are ignored by the door engine, sensors and panel.
+- Renaming a room now updates the doors that referred to the old name.
+- Override and boost snapshots only restore rooms that still exist, so a deleted room cannot stay in manual mode or boost.
+- The panel top-bar badge uses the away colours when Fravær is active. It previously kept the orange "on" colours.
+- Calibration learning state for a deleted room is no longer restored from the snapshot.
+- Stale comments corrected: the panel polls every 60 s, and quality_scale.yaml lists the current test and coverage figures.
+- test_bug_b21 checks every setpoint it sends instead of skipping the check when there are no writes.
+- **Update required:** Restart Home Assistant (Python changes) and hard-reload the browser (Ctrl+F5).
 
 ## [0.74.7] — 2026-12-22
 

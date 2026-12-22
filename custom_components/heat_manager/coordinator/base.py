@@ -47,12 +47,15 @@ from ..const import (
     CONF_ALARM_PANEL,
     CONF_CALIBRATION_ENTITY,
     CONF_CLIMATE_ENTITY,
+    CONF_DOOR_ROOM_A,
+    CONF_DOOR_ROOM_B,
     CONF_DOORS,
     CONF_HOMEKIT_CLIMATE_ENTITY,
     CONF_HOUSE_VOICE_ENABLED,
     CONF_MIN_ROOM_TEMP,
     CONF_PERSONS,
     CONF_PID_ENABLED,
+    CONF_ROOM_NAME,
     CONF_ROOMS,
     CONF_TRV_MAX_TEMP,
     CONF_TRVS,
@@ -348,7 +351,19 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def doors(self) -> list[dict[str, Any]]:
-        return cast("list[dict[str, Any]]", self.config.get(CONF_DOORS, []))
+        """Interior doors whose BOTH rooms still exist. A door left behind by a
+        deleted or renamed room is ignored by every consumer (door engine,
+        sensors, panel payload) until the config flow removes it."""
+        room_names = {r.get(CONF_ROOM_NAME) for r in self.rooms}
+        return cast(
+            "list[dict[str, Any]]",
+            [
+                d
+                for d in self.config.get(CONF_DOORS, [])
+                if d.get(CONF_DOOR_ROOM_A) in room_names
+                and d.get(CONF_DOOR_ROOM_B) in room_names
+            ],
+        )
 
     @property
     def alarm_panel(self) -> str | None:

@@ -148,6 +148,7 @@ class CoordinatorPersistence(CoordinatorBase):
     def _persist_override_snapshot(self) -> None:
         """Persist active room overrides + boost state — called from
         async_shutdown(), same trigger as _persist_event_log_snapshot()."""
+        known = {r.get("room_name") for r in self.rooms}
         overrides = {
             room_name: {
                 "source": self.room_override_source.get(room_name, "switch"),
@@ -156,12 +157,12 @@ class CoordinatorPersistence(CoordinatorBase):
                 else None,
             }
             for room_name, state in self.room_states.items()
-            if state == RoomState.OVERRIDE
+            if state == RoomState.OVERRIDE and room_name in known
         }
         snap = {
             "overrides": overrides,
             "boost_active_rooms": {
-                k: v for k, v in self.boost_active_rooms.items() if v
+                k: v for k, v in self.boost_active_rooms.items() if v and k in known
             },
             "boost_expires_at": self.boost_expires_at.isoformat()
             if self.boost_expires_at
@@ -192,7 +193,10 @@ class CoordinatorPersistence(CoordinatorBase):
 
         now = utcnow()
         restored = 0
+        known = {r.get("room_name") for r in self.rooms}
         for room_name, info in (snap.get("overrides") or {}).items():
+            if room_name not in known:
+                continue  # room was deleted while the snapshot was saved
             expires_raw = info.get("expires_at")
             if expires_raw:
                 try:
@@ -214,7 +218,11 @@ class CoordinatorPersistence(CoordinatorBase):
                 boost_expires_at = None
             if boost_expires_at and now < boost_expires_at:
                 self.boost_expires_at = boost_expires_at
-                self.boost_active_rooms = dict(snap.get("boost_active_rooms") or {})
+                self.boost_active_rooms = {
+                    k: v
+                    for k, v in (snap.get("boost_active_rooms") or {}).items()
+                    if k in known
+                }
 
         if restored or self.boost_expires_at:
             _LOGGER.info(
