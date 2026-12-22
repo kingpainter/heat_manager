@@ -9,6 +9,17 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.6] — 2026-12-22
+
+### Fixed
+- **Fravær in the controller box also needs two presses**, like Tænd and Sluk.
+- **The panel refreshes right after Tænd, Sluk and Fravær**, so the new state shows without a page reload.
+- **The Boost duration chooser appears directly under the controller buttons** instead of at the bottom of the box.
+- **The mobile card's Boost button also asks for a duration** (1 hour, 1.5 hours or 2 hours).
+  Stopping an active boost is still one press.
+- **Update required:** Restart Home Assistant (Python changes). Hard-reload the browser (Ctrl+F5)
+  or clear the mobile app frontend cache for the panel and card changes.
+
 ## [0.74.5] — 2026-12-22
 
 ### Fixed
@@ -17,17 +28,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
   `pid_kp`) with an `invalid_value` error instead of saving them.
 - **`heat_manager/set_room_temp` validates the requested temperature.** Values outside 5–32 °C,
   or non-numeric values, are rejected with an `invalid_value` error.
-- **Fravær in the controller box also needs two presses**, like Tænd and Sluk.
-- **The panel refreshes right after Tænd, Sluk and Fravær**, so the new state shows without a page reload.
-- **The Boost duration chooser appears directly under the controller buttons** instead of at the bottom of the box.
 - **Boost asks for a duration in the controller box.** Pressing Boost shows 1 hour, 1.5 hours,
   2 hours or Cancel, and boost starts for the chosen time instead of the global default. Stopping
   boost is still a single press.
 - **Tænd (ON) now needs two presses in the controller box, like Sluk (OFF).** The first press
   arms the button and shows "Tryk igen for at tænde"; a second press within 3 seconds turns
   the heating on. Both buttons use the same helper.
-- **The mobile card's Boost button also asks for a duration** (1 hour, 1.5 hours or 2 hours).
-  Stopping an active boost is still one press.
 - **The Fravær button in the controller box lights up for every away.** It is lit when pressed,
   and also when presence or the alarm puts the house in away. Before, it only lit when the
   controller was ON and away had been pressed. Backed by a new `away_active` field in

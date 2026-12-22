@@ -7,7 +7,7 @@ custom integration. It manages presence-based heating, open window detection,
 pre-heating on arrival, seasonal on/off control, mold risk monitoring, and
 weather-aware PID control — all from the UI.
 
-[![Version](https://img.shields.io/badge/version-0.72.2-blue)](https://github.com/kingpainter/heat-manager/releases)
+[![Version](https://img.shields.io/badge/version-0.74.6-blue)](https://github.com/kingpainter/heat-manager/releases)
 [![HA min version](https://img.shields.io/badge/Home%20Assistant-%3E%3D2026.9-blue)](https://www.home-assistant.io)
 [![HACS](https://img.shields.io/badge/HACS-Custom-orange)](https://hacs.xyz)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -28,6 +28,7 @@ the whole house.
 The integration has a top-level **On / Pause / Off** controller. Pause
 freezes all logic temporarily (with a timer) while preserving room states.
 Off shuts everything down permanently — with the correct fallback per season.
+On, Off and Fravær (away) each need two presses in the panel: the first press arms the button for 3 seconds, and a second press confirms.
 
 ---
 
@@ -42,7 +43,7 @@ Off shuts everything down permanently — with the correct fallback per season.
 - **Pre-heat engine** — starts heating before arrival using `sensor.<person>_travel_time_home`, per-person lead time up to 90 min
 - **PID controller** — discrete-time PI controller sends proportional setpoints every 60 s via HomeKit (local LAN)
 - **PID adjustments** — weather compensation adds power only while a room is below its target (v0.69.1); optional solar gain (`sun.sun` + per-room lux sensor) and door heat sharing (open door to a warmer, actively heated room) only ever reduce it. None of them change the room's target
-- **Boost** — timed comfort boost from the panel, a service or a long press on the remote, using the configured default temperature and duration
+- **Boost** — timed comfort boost from the panel or the mobile card, which asks for 1, 1.5 or 2 hours; a service or a long press on the remote uses the configured default temperature and duration
 - **House Voice** *(opt-in)* — spoken announcements via the House Voice integration for controller pause/off and summer/winter switches
 - **Night setback** — optional: reduce PID target by N°C during configured night hours (default 23:00–07:00, disabled by default)
 - **HomeKit-first write routing** — all `set_temperature` writes prefer the local HomeKit entity over the Netatmo cloud, eliminating 429 rate-limit errors for those calls
