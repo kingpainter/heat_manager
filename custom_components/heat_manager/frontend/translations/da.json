@@ -59,6 +59,11 @@
       "release": "Alle rum på automatik",
       "temp": "{delta} sendt til {count} rum"
     },
+    "boost_pick": "Hvor længe skal boost vare?",
+    "boost_1h": "1 time",
+    "boost_1_5h": "1,5 time",
+    "boost_2h": "2 timer",
+    "boost_cancel": "Annuller",
     "boost_info": "Øger varmen til {temp}°C i alle aktive rum i {minutes} min, derefter restore.",
     "boost_left": "{time} tilbage",
     "boost_stop": "Stop boost",
@@ -172,7 +177,7 @@
     },
     "night_end_hour": {
       "desc": "Klokkeslæt (lokal tid) hvor rummet igen varmer til fuld måltemperatur.",
-      "label": "Slut time"
+      "label": "Sluttid"
     },
     "night_setback_enabled": {
       "label": "Nat-sætpunkt aktiveret"
@@ -183,7 +188,7 @@
     },
     "night_start_hour": {
       "desc": "Klokkeslæt (lokal tid) hvor nat-sænkningen begynder.",
-      "label": "Start time"
+      "label": "Starttid"
     },
     "notify_issue_escalation": {
       "desc": "Send én notifikation når et statuscenter-problem har stået på uafbrudt i mindst så mange minutter som angivet nedenfor.",
@@ -366,6 +371,11 @@
     "btn_off": "Sluk",
     "btn_off_confirm": "Tryk igen for at slukke",
     "btn_on": "Tænd",
+    "btn_on_confirm": "Tryk igen for at tænde",
+    "btn_away_confirm": "Tryk igen for fravær",
+    "boost_pick": "Hvor længe skal boost vare?",
+    "boost_1_5h": "1,5 time",
+    "boost_cancel": "Annuller",
     "btn_pause": "Pause",
     "dur_1h": "1 time",
     "dur_2h": "2 timer",
@@ -675,8 +685,8 @@
     "in_room": "I rummet",
     "mold": "Skimmelrisiko",
     "mold_title": "Høj fugt tæt på dugpunktet — risiko for skimmelvækst",
-    "schedule": "Schedule",
-    "schedule_title": "Schedule-entity konfigureret",
+    "schedule": "Tidsplan",
+    "schedule_title": "Tidsplan-entitet konfigureret",
     "sync_title": "Synkroniseringstilstand",
     "target_now": "Mål nu",
     "valves": "{count} ventiler",

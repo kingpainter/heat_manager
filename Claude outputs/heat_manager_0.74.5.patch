@@ -1,0 +1,577 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e85ed9e..adedeb3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,6 +9,32 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
+ 
+ ## [Unreleased]
+ 
++## [0.74.5] — 2026-12-22
++
++### Fixed
++- **WebSocket numeric settings are bounded like the config flow.** `heat_manager/update_config`
++  now rejects values outside the config flow ranges (e.g. `window_off_temp = 0` or a negative
++  `pid_kp`) with an `invalid_value` error instead of saving them.
++- **`heat_manager/set_room_temp` validates the requested temperature.** Values outside 5–32 °C,
++  or non-numeric values, are rejected with an `invalid_value` error.
++- **Boost asks for a duration in the controller box.** Pressing Boost shows 1 hour, 1.5 hours,
++  2 hours or Cancel, and boost starts for the chosen time instead of the global default. Stopping
++  boost is still a single press.
++- **Tænd (ON) now needs two presses in the controller box, like Sluk (OFF).** The first press
++  arms the button and shows "Tryk igen for at tænde"; a second press within 3 seconds turns
++  the heating on. Both buttons use the same helper.
++- **The Fravær button in the controller box lights up for every away.** It is lit when pressed,
++  and also when presence or the alarm puts the house in away. Before, it only lit when the
++  controller was ON and away had been pressed. Backed by a new `away_active` field in
++  `heat_manager/get_state`.
++- **Panel "Aktiv" quick stat counts only rooms with a valve**, matching the initial render after
++  the first 60 s poll. "Passiv" and "Døre" are now refreshed by the same poll.
++- **Undefined panel CSS variables** (`--fg`, `--accent`, `--accent2`, `--mono`) now have values.
++- **Danish labels** for night start/end hour (`Starttid`/`Sluttid`) and the room schedule entry
++  are translated in `da.json`.
++- **Update required:** Restart Home Assistant (Python changes). Hard-reload the browser (Ctrl+F5)
++  or clear the mobile app frontend cache for the panel changes.
++
+ ## [0.74.4] — 2026-12-20
+ 
+ ### Changed
+diff --git a/custom_components/heat_manager/const.py b/custom_components/heat_manager/const.py
+index e75b20a..27f42c8 100644
+--- a/custom_components/heat_manager/const.py
++++ b/custom_components/heat_manager/const.py
+@@ -99,6 +99,10 @@ CONF_AWAY_TEMP_OVERRIDE = "away_temp_override"
+ CONF_MIN_ROOM_TEMP = "min_room_temp"
+ DEFAULT_MIN_ROOM_TEMP: float = 17.0
+ MIN_ROOM_TEMP_RANGE: tuple[float, float] = (5.0, 22.0)
++# Accepted range for a manual room temperature set via heat_manager/set_room_temp.
++# Wider than MIN_ROOM_TEMP_RANGE (the lowest room temperature is a floor, not a
++# target), and capped at the highest TRV setpoint the config flow allows.
++SET_ROOM_TEMP_RANGE: tuple[float, float] = (5.0, 32.0)
+ 
+ # ── Interior doors (2026-09-11) ──────────────────────────────────────────────
+ # An interior door connects TWO rooms — unlike CONF_WINDOW_SENSORS (which
+diff --git a/custom_components/heat_manager/engine/presence_engine.py b/custom_components/heat_manager/engine/presence_engine.py
+index 9fc75a2..5078965 100644
+--- a/custom_components/heat_manager/engine/presence_engine.py
++++ b/custom_components/heat_manager/engine/presence_engine.py
+@@ -81,6 +81,10 @@ class PresenceEngine:
+         # succession and reliably triggering 429 errors on setthermmode.
+         self._restore_lock = asyncio.Lock()
+         self._all_left_at: datetime | None = None
++        # v0.74.5: True while presence or alarm away has been applied to the
++        # rooms. Cleared by _restore_all_schedule(). Read by the panel so the
++        # Fravær button lights up for away that did not come from a press.
++        self.away_active: bool = False
+         self._grace_timer_task: asyncio.Task | None = None  # type: ignore[type-arg]
+         self._unsubs: list[Any] = []
+         self._register_listeners()
+@@ -408,6 +412,7 @@ class PresenceEngine:
+         the silent startup resync — mirrors _restore_all_schedule()'s
+         notify=False for the equivalent presence-side case.
+         """
++        self.away_active = True
+         hass = self.coordinator.hass
+         # v0.63.0 (F6): Netatmo's away preset is HOME-level — one call sets
+         # every room. Send it once and only mark the remaining rooms.
+@@ -529,6 +534,7 @@ class PresenceEngine:
+             )
+             return
+         async with self._restore_lock:
++            self.away_active = False
+             any_restored = False
+             # v0.63.0 (F6): preset_mode: schedule is HOME-level in Netatmo —
+             # one call lifts away/frost guard for every room. Send it once.
+diff --git a/custom_components/heat_manager/frontend/heat-manager-panel.js b/custom_components/heat_manager/frontend/heat-manager-panel.js
+index c10def1..366f452 100644
+--- a/custom_components/heat_manager/frontend/heat-manager-panel.js
++++ b/custom_components/heat_manager/frontend/heat-manager-panel.js
+@@ -358,12 +358,16 @@ class HeatManagerPanel extends HTMLElement {
+     };
+     const inactive = { bg:"transparent", border:"rgba(148,163,184,0.15)", color:"var(--sub)" };
+ 
+-    const away  = !!this._data?.manual_away;
+-    const shown = ctrl === "on" && away ? "away" : ctrl;
++    // v0.74.5: the Fravær button lights for any away — pressed, or applied
++    // by presence/alarm (away_active). While ON and away, the ON button stays
++    // unlit, as before.
++    const awayOn   = this._awayActive();
++    const shownCtl = awayOn && ctrl === "on" ? null : ctrl;
+     ["on","pause","off","away"].forEach(name => {
+       const btn = root.querySelector(`#ctrl-btn-${name}`);
+       if (!btn) return;
+-      const s = shown === name ? (styles[name] ?? inactive) : inactive;
++      const lit = name === "away" ? awayOn : shownCtl === name;
++      const s = lit ? (styles[name] ?? inactive) : inactive;
+       btn.style.background  = s.bg;
+       btn.style.borderColor = s.border;
+       btn.style.color       = s.color;
+@@ -473,16 +477,18 @@ class HeatManagerPanel extends HTMLElement {
+     const root  = this.shadowRoot;
+     const rooms = this._data?.rooms ?? [];
+     const vals  = {
+-      "qs-active":  { v: rooms.filter(r => r.state === "normal").length,     color: "var(--amber)" },
++      "qs-active":  { v: rooms.filter(r => r.state === "normal" && r.climate_entity).length, color: "var(--amber)" },
++      "qs-passive": { v: rooms.filter(r => r.state === "normal" && !r.climate_entity).length, color: "var(--sub)" },
+       "qs-away":    { v: rooms.filter(r => r.state === "away").length,        color: "var(--sub)"   },
+       "qs-window":  { v: rooms.filter(r => r.state === "window_open").length, color: null           },
+       "qs-preheat": { v: rooms.filter(r => r.state === "pre_heat").length,    color: "var(--teal)"  },
++      "qs-doors":   { v: (this._data?.doors ?? []).filter(d => d.is_open).length, color: null           },
+     };
+     for (const [id, { v, color }] of Object.entries(vals)) {
+       const el = root.querySelector(`[data-qs="${id}"]`);
+       if (!el) return; // Not on current tab — skip silently
+       el.textContent = String(v);
+-      if (id === "qs-window") {
++      if (id === "qs-window" || id === "qs-doors") {
+         el.style.color = v > 0 ? "var(--red)" : "var(--sub)";
+       } else if (color) {
+         el.style.color = color;
+@@ -1248,6 +1254,76 @@ class HeatManagerPanel extends HTMLElement {
+ 
+   // ── Actions ───────────────────────────────────────────────────────────────
+ 
++  // v0.74.6: duration chooser shown under the controller buttons on Boost.
++  _pickBoostDuration(btn) {
++    const wrap = btn.closest(".ctrl-btns-wrap");
++    if (!wrap) return;
++    wrap.querySelector("#boost-picker")?.remove();
++    const box = document.createElement("div");
++    box.id = "boost-picker";
++    box.className = "boost-picker";
++    box.innerHTML = `
++      <span class="boost-picker-label">${this._t("ctrl.boost_pick")}</span>
++      <button class="ctrl-btn ctrl-btn-boost" data-boost-min="60">${this._t("ctrl.dur_1h")}</button>
++      <button class="ctrl-btn ctrl-btn-boost" data-boost-min="90">${this._t("ctrl.boost_1_5h")}</button>
++      <button class="ctrl-btn ctrl-btn-boost" data-boost-min="120">${this._t("ctrl.dur_2h")}</button>
++      <button class="ctrl-btn" data-boost-min="cancel">${this._t("ctrl.boost_cancel")}</button>`;
++    wrap.appendChild(box);
++    box.addEventListener("click", async (e) => {
++      const choice = e.target.closest("button[data-boost-min]");
++      if (!choice) return;
++      box.remove();
++      if (choice.dataset.boostMin === "cancel") return;
++      await this._boostCall(btn, Number(choice.dataset.boostMin));
++    });
++  }
++
++  // Start (minutes given) or stop (minutes null) boost, then refresh the UI.
++  async _boostCall(btn, minutes) {
++    const isActive = btn.classList.contains("active");
++    const msg = { type: isActive ? "heat_manager/boost_stop" : "heat_manager/boost_start" };
++    if (!isActive && minutes != null) msg.duration_minutes = minutes;
++    try {
++      const result = await this._hass.callWS(msg);
++      // Reflect immediately instead of waiting for the next 30 s poll —
++      // _load() below will reconcile with authoritative backend data shortly.
++      if (this._data) {
++        this._data.boost_remaining_minutes = isActive ? 0 : (result?.boost_remaining_minutes ?? minutes ?? 30);
++        (this._data.rooms ?? []).forEach(r => { r.boost_active = !isActive; });
++      }
++      this._patchControllerHero();
++      this._startBoostCountdown();
++      this._showToast(this._t(isActive ? "toast.boost_off" : "toast.boost_on"), "success"); // v0.3.9
++      // Refresh data so room cards update
++      setTimeout(() => this._load(), 300);
++    } catch (e) {
++      btn.style.opacity = "0.4";
++      setTimeout(() => { btn.style.opacity = ""; }, 800);
++      this._showToast(this._t("toast.boost_failed"), "error"); // v0.3.9
++      console.info("[HeatManager] boost WS failed:", e);
++    }
++  }
++
++  // v0.74.6: Tænd and Sluk need two presses. The first press arms the button
++  // and swaps its label; a second press within 3 s runs onConfirm. Off used to
++  // do this inline; both buttons now share it.
++  _armedClick(btn, confirmText, onConfirm) {
++    if (btn.dataset.armed === "1") {
++      clearTimeout(btn._armTimer);
++      delete btn.dataset.armed;
++      btn.textContent = btn.dataset.origLabel;
++      onConfirm();
++      return;
++    }
++    btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
++    btn.dataset.armed = "1";
++    btn.textContent = confirmText();
++    btn._armTimer = setTimeout(() => {
++      delete btn.dataset.armed;
++      btn.textContent = btn.dataset.origLabel;
++    }, 3000);
++  }
++
+   async _setController(state) {
+     try {
+       await this._hass.callService("heat_manager", "set_controller_state", { state });
+@@ -1266,7 +1342,10 @@ class HeatManagerPanel extends HTMLElement {
+   async _setAway(enabled) {
+     try {
+       await this._hass.callService("heat_manager", "set_away_mode", { enabled });
+-      if (this._data) this._data.manual_away = enabled;
++      if (this._data) {
++        this._data.manual_away = enabled;
++        this._data.away_active = enabled;
++      }
+       this._patchController();
+       this._patchControllerHero();
+       this._patchTopbarBadge();
+@@ -1439,7 +1518,9 @@ class HeatManagerPanel extends HTMLElement {
+ 
+   _ctrlIcon(s) { return ({ on:"🔥", pause:"⏸", off:"❄️" })[s] ?? "●"; }
+   _ctrlTitle(s) { return ["on", "pause", "off", "away"].includes(s) ? this._t(`ctrl.title.${s}`) : s; }
+-  _heroState(ctrl) { return ctrl === "on" && this._data?.manual_away ? "away" : ctrl; }
++  _heroState(ctrl) { return ctrl === "on" && this._awayActive() ? "away" : ctrl; }
++  // v0.74.5: away is on when the user pressed Fravær or presence/alarm applied it.
++  _awayActive() { return !!(this._data?.manual_away || this._data?.away_active); }
+ 
+   // v0.71.0: health_label is "good"/"ok"/"poor" (older backends sent the
+   // Danish "god"/"ok"/"dårlig" — still accepted).
+@@ -1556,6 +1637,10 @@ class HeatManagerPanel extends HTMLElement {
+         --red:         #ef4444;
+         --teal:        #0ea5e9;
+         --teal-glow:   rgba(14,165,233,0.15);
++        --fg:          var(--text);
++        --accent:      var(--teal);
++        --accent2:     var(--teal);
++        --mono:        ui-monospace, SFMono-Regular, Menlo, monospace;
+         --green:       #10b981;
+         --card-radius: 18px;
+         font-family: 'DM Sans', var(--paper-font-body1_-_font-family, sans-serif);
+@@ -2000,6 +2085,13 @@ class HeatManagerPanel extends HTMLElement {
+       .resume-btn:hover { background: rgba(234,179,8,0.1); }
+ 
+       /* D) Boost button */
++      .boost-picker {
++        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
++        margin: 0 0 10px; padding: 10px; border-radius: 12px;
++        background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.3);
++      }
++      .boost-picker-label { color: var(--sub); font-size: 13px; margin-right: 4px; }
++      .boost-picker .ctrl-btn { flex: 1 1 auto; min-width: 90px; }
+       .ctrl-btn-boost {
+         border-color: rgba(168,85,247,0.3) !important;
+         color: rgba(168,85,247,0.6) !important;
+@@ -4464,29 +4556,15 @@ class HeatManagerPanel extends HTMLElement {
+         this._showToast(this._t("toast.season_failed"), "error");
+       }
+     });
+-    root.querySelector("[data-action='on']"    )?.addEventListener("click", () => this._setController("on"));
++    root.querySelector("[data-action='on']"    )?.addEventListener("click", (e) =>
++      this._armedClick(e.currentTarget, () => this._t("ctrl.btn_on_confirm"), () => this._setController("on")));
+     root.querySelector("[data-action='away']"  )?.addEventListener("click", () => this._setAway(true));
+     // 2026-09-07 audit fix (UI/UX-5): "Sluk hele huset" had no confirmation
+     // at all — one misclick turned off heating for every room. Click-to-arm
+     // instead of a blocking native confirm(), consistent with the rest of
+     // this panel's non-blocking UI (toasts, inline patches).
+-    root.querySelector("[data-action='off']"   )?.addEventListener("click", (e) => {
+-      const btn = e.currentTarget;
+-      if (btn.dataset.confirmOff === "1") {
+-        clearTimeout(this._offConfirmTimer);
+-        delete btn.dataset.confirmOff;
+-        btn.textContent = btn.dataset.offOrigLabel || "❄️ " + this._t("ctrl.btn_off");
+-        this._setController("off");
+-        return;
+-      }
+-      btn.dataset.offOrigLabel = btn.dataset.offOrigLabel || btn.textContent;
+-      btn.dataset.confirmOff = "1";
+-      btn.textContent = this._t("ctrl.btn_off_confirm");
+-      this._offConfirmTimer = setTimeout(() => {
+-        delete btn.dataset.confirmOff;
+-        btn.textContent = btn.dataset.offOrigLabel;
+-      }, 3000);
+-    });
++    root.querySelector("[data-action='off']"   )?.addEventListener("click", (e) =>
++      this._armedClick(e.currentTarget, () => this._t("ctrl.btn_off_confirm"), () => this._setController("off")));
+     root.querySelector("[data-action='resume']")?.addEventListener("click", () => this._resume());
+     root.querySelector("[data-action='pause']" )?.addEventListener("click", () => {
+       const min = parseInt(root.querySelector("#pause-dur")?.value ?? "120", 10);
+@@ -4502,29 +4580,15 @@ class HeatManagerPanel extends HTMLElement {
+     // _patchControllerHero(), called on every refresh via _patchAll() —
+     // see that method for why the old one-time sync here was insufficient.
+ 
+-    // D) Boost button — toggles boost service if available
++    // D) Boost button. Starting boost asks for a duration (v0.74.6: 1, 1.5 or
++    // 2 hours) instead of using the global default. Stopping is one press.
+     root.querySelector("[data-action='boost']")?.addEventListener("click", async () => {
+       const btn = root.querySelector("#ctrl-btn-boost");
+       if (!btn) return;
+-      const isActive = btn.classList.contains("active");
+-      try {
+-        const result = await this._hass.callWS({ type: isActive ? "heat_manager/boost_stop" : "heat_manager/boost_start" });
+-        // Reflect immediately instead of waiting for the next 30 s poll —
+-        // _load() below will reconcile with authoritative backend data shortly.
+-        if (this._data) {
+-          this._data.boost_remaining_minutes = isActive ? 0 : (result?.boost_remaining_minutes ?? 30);
+-          (this._data.rooms ?? []).forEach(r => { r.boost_active = !isActive; });
+-        }
+-        this._patchControllerHero();
+-        this._startBoostCountdown();
+-        this._showToast(this._t(isActive ? "toast.boost_off" : "toast.boost_on"), "success"); // v0.3.9
+-        // Refresh data so room cards update
+-        setTimeout(() => this._load(), 300);
+-      } catch (e) {
+-        btn.style.opacity = "0.4";
+-        setTimeout(() => { btn.style.opacity = ""; }, 800);
+-        this._showToast(this._t("toast.boost_failed"), "error"); // v0.3.9
+-        console.info("[HeatManager] boost WS failed:", e);
++      if (btn.classList.contains("active")) {
++        await this._boostCall(btn, null);
++      } else {
++        this._pickBoostDuration(btn);
+       }
+     });
+     // v0.60.0: the smart status line's clicks are delegated from the root
+diff --git a/custom_components/heat_manager/frontend/translations/da.json b/custom_components/heat_manager/frontend/translations/da.json
+index baf4c7e..1624269 100644
+--- a/custom_components/heat_manager/frontend/translations/da.json
++++ b/custom_components/heat_manager/frontend/translations/da.json
+@@ -172,7 +172,7 @@
+     },
+     "night_end_hour": {
+       "desc": "Klokkeslæt (lokal tid) hvor rummet igen varmer til fuld måltemperatur.",
+-      "label": "Slut time"
++      "label": "Sluttid"
+     },
+     "night_setback_enabled": {
+       "label": "Nat-sætpunkt aktiveret"
+@@ -183,7 +183,7 @@
+     },
+     "night_start_hour": {
+       "desc": "Klokkeslæt (lokal tid) hvor nat-sænkningen begynder.",
+-      "label": "Start time"
++      "label": "Starttid"
+     },
+     "notify_issue_escalation": {
+       "desc": "Send én notifikation når et statuscenter-problem har stået på uafbrudt i mindst så mange minutter som angivet nedenfor.",
+@@ -366,6 +366,10 @@
+     "btn_off": "Sluk",
+     "btn_off_confirm": "Tryk igen for at slukke",
+     "btn_on": "Tænd",
++    "btn_on_confirm": "Tryk igen for at tænde",
++    "boost_pick": "Hvor længe skal boost vare?",
++    "boost_1_5h": "1,5 time",
++    "boost_cancel": "Annuller",
+     "btn_pause": "Pause",
+     "dur_1h": "1 time",
+     "dur_2h": "2 timer",
+@@ -675,8 +679,8 @@
+     "in_room": "I rummet",
+     "mold": "Skimmelrisiko",
+     "mold_title": "Høj fugt tæt på dugpunktet — risiko for skimmelvækst",
+-    "schedule": "Schedule",
+-    "schedule_title": "Schedule-entity konfigureret",
++    "schedule": "Tidsplan",
++    "schedule_title": "Tidsplan-entitet konfigureret",
+     "sync_title": "Synkroniseringstilstand",
+     "target_now": "Mål nu",
+     "valves": "{count} ventiler",
+diff --git a/custom_components/heat_manager/frontend/translations/en.json b/custom_components/heat_manager/frontend/translations/en.json
+index 75ae5f8..26e4891 100644
+--- a/custom_components/heat_manager/frontend/translations/en.json
++++ b/custom_components/heat_manager/frontend/translations/en.json
+@@ -366,6 +366,10 @@
+     "btn_off": "Off",
+     "btn_off_confirm": "Press again to turn off",
+     "btn_on": "On",
++    "btn_on_confirm": "Press again to turn on",
++    "boost_pick": "Boost for how long?",
++    "boost_1_5h": "1.5 hours",
++    "boost_cancel": "Cancel",
+     "btn_pause": "Pause",
+     "dur_1h": "1 hour",
+     "dur_2h": "2 hours",
+diff --git a/custom_components/heat_manager/manifest.json b/custom_components/heat_manager/manifest.json
+index ccedd89..8ce3e57 100644
+--- a/custom_components/heat_manager/manifest.json
++++ b/custom_components/heat_manager/manifest.json
+@@ -1,7 +1,7 @@
+ {
+   "domain": "heat_manager",
+   "name": "Heat Manager",
+-  "version": "0.74.4",
++  "version": "0.74.5",
+   "documentation": "https://github.com/kingpainter/heat-manager",
+   "issue_tracker": "https://github.com/kingpainter/heat-manager/issues",
+   "codeowners": ["@kingpainter"],
+diff --git a/custom_components/heat_manager/websocket.py b/custom_components/heat_manager/websocket.py
+index ed5e75c..6de4d8f 100644
+--- a/custom_components/heat_manager/websocket.py
++++ b/custom_components/heat_manager/websocket.py
+@@ -108,6 +108,7 @@ from .const import (
+     FF_WEIGHT,
+     MIN_ROOM_TEMP_RANGE,
+     PID_SETPOINT_MARGIN,
++    SET_ROOM_TEMP_RANGE,
+     SOLAR_GAIN_LUX_THRESHOLD,
+     SOLAR_GAIN_MAX_REDUCTION,
+     SOLAR_GAIN_WEIGHT,
+@@ -285,6 +286,22 @@ async def ws_set_room_temp(
+     coordinator: HeatManagerCoordinator = entry.runtime_data
+     room_name = msg["room_name"]
+     temperature = msg.get("temperature")
++    if temperature is not None:
++        try:
++            temp_value = float(temperature)
++        except (TypeError, ValueError):
++            connection.send_error(
++                msg["id"], "invalid_value", "temperature must be a number"
++            )
++            return
++        if not (SET_ROOM_TEMP_RANGE[0] <= temp_value <= SET_ROOM_TEMP_RANGE[1]):
++            connection.send_error(
++                msg["id"],
++                "invalid_value",
++                f"temperature must be between {SET_ROOM_TEMP_RANGE[0]} "
++                f"and {SET_ROOM_TEMP_RANGE[1]}",
++            )
++            return
+     duration = int(msg.get("duration_min", 60))
+ 
+     # Find room config
+@@ -621,6 +638,38 @@ _NUMERIC_CONFIG_FIELDS: dict[str, tuple[type, float | int]] = {
+     CONF_DOOR_HEAT_SHARE_MAX_REDUCTION: (float, DOOR_HEAT_SHARE_MAX_REDUCTION),
+ }
+ 
++# Bounds for numeric fields, mirrored from the config flow selectors so the
++# WebSocket path cannot write values the UI would refuse (audit 12.4: e.g.
++# window_off_temp=0 or a negative pid_kp was accepted). Fields without a
++# bound here are still type-checked only.
++_NUMERIC_CONFIG_BOUNDS: dict[str, tuple[float, float]] = {
++    CONF_WINDOW_WARNING_MIN: (5, 180),
++    CONF_WINDOW_DELAY_DEFAULT_MIN: (0, 60),
++    CONF_WINDOW_OFF_TEMP: (5, 20),
++    CONF_GRACE_DAY_MIN: (5, 120),
++    CONF_GRACE_NIGHT_MIN: (5, 60),
++    CONF_AUTO_OFF_TEMP_THRESHOLD: (10, 30),
++    CONF_AUTO_OFF_TEMP_DAYS: (1, 14),
++    CONF_NIGHT_SETBACK_TEMP: (0.5, 5.0),
++    CONF_NIGHT_START_HOUR: (18, 23),
++    CONF_NIGHT_END_HOUR: (4, 10),
++    CONF_BOOST_DEFAULT_TEMP: (15, 32),
++    CONF_BOOST_DEFAULT_MINUTES: (1, 240),
++    CONF_PID_KP: (0, 5),
++    CONF_PID_KI: (0, 0.5),
++    CONF_PID_KD: (0, 2),
++    CONF_FF_REFERENCE_OUTDOOR_TEMP: (-10, 22),
++    CONF_FF_WEIGHT: (0, 0.1),
++    CONF_FF_MAX_CONTRIBUTION: (0, 0.6),
++    CONF_SOLAR_GAIN_LUX_THRESHOLD: (500, 30000),
++    CONF_SOLAR_GAIN_WEIGHT: (0, 0.5),
++    CONF_SOLAR_GAIN_MAX_REDUCTION: (0, 0.8),
++    CONF_DOOR_HEAT_SHARE_MIN_NEIGHBOR_POWER: (0, 1.0),
++    CONF_DOOR_HEAT_SHARE_MIN_TEMP_DIFF: (0.5, 6.0),
++    CONF_DOOR_HEAT_SHARE_WEIGHT: (0, 0.5),
++    CONF_DOOR_HEAT_SHARE_MAX_REDUCTION: (0, 0.8),
++}
++
+ 
+ @websocket_api.websocket_command(
+     {
+@@ -740,6 +789,14 @@ async def ws_update_config(
+                     msg["id"], "invalid_value", f"Invalid value for {key}"
+                 )
+                 return
++            bounds = _NUMERIC_CONFIG_BOUNDS.get(key)
++            if bounds is not None and not (bounds[0] <= new_num <= bounds[1]):
++                connection.send_error(
++                    msg["id"],
++                    "invalid_value",
++                    f"{key} must be between {bounds[0]} and {bounds[1]}",
++                )
++                return
+             if current_options.get(key, numeric_default) != new_num:
+                 current_options[key] = new_num
+                 changed.append(key)
+diff --git a/custom_components/heat_manager/websocket_payload.py b/custom_components/heat_manager/websocket_payload.py
+index f55f347..ae8dd11 100644
+--- a/custom_components/heat_manager/websocket_payload.py
++++ b/custom_components/heat_manager/websocket_payload.py
+@@ -1183,6 +1183,12 @@ def build_state_payload(
+         "pause_remaining": ctrl.pause_remaining_minutes,
+         "season_mode": coordinator.season_mode.value,
+         "effective_season": coordinator.effective_season.value,
++        # v0.74.5: away from the manual button OR from presence/alarm. The
++        # panel lights the Fravær button from this flag.
++        "away_active": bool(
++            coordinator.controller.manual_away
++            or coordinator.presence_engine.away_active
++        ),
+         # v0.70.0: why the season is (not) WAKING — see SeasonEngine.wake_check.
+         "wake_check": coordinator.season_engine.wake_check,
+         "outdoor_temp": outdoor_temp,
+diff --git a/tests/components/heat_manager/test_presence_engine.py b/tests/components/heat_manager/test_presence_engine.py
+index 2a8d45c..c91b73e 100644
+--- a/tests/components/heat_manager/test_presence_engine.py
++++ b/tests/components/heat_manager/test_presence_engine.py
+@@ -668,3 +668,24 @@ async def test_bug_b20_restore_all_schedule_default_notify_true_unchanged():
+ 
+     calls = coordinator.hass.services.async_call.await_args_list
+     assert any(c.args[0] == "notify" for c in calls)
++
++
++# ── v0.74.5: away_active flag for the panel's Fravær button ──────────────────
++
++
++@pytest.mark.asyncio
++async def test_away_active_set_when_rooms_go_away_and_cleared_on_restore():
++    rooms = [_make_room("Kitchen", "climate.kitchen")]
++    coordinator = _make_coordinator(rooms=rooms, someone_home=True)
++    state_mock = MagicMock()
++    state_mock.attributes = {"preset_mode": "schedule"}
++    coordinator.hass.states.get = MagicMock(return_value=state_mock)
++
++    engine = PresenceEngine(coordinator)
++    assert engine.away_active is False
++
++    await engine._set_all_away()
++    assert engine.away_active is True
++
++    await engine._restore_all_schedule(force=True, notify=False)
++    assert engine.away_active is False
+diff --git a/tests/components/heat_manager/test_websocket.py b/tests/components/heat_manager/test_websocket.py
+index c4ebadb..5db15a8 100644
+--- a/tests/components/heat_manager/test_websocket.py
++++ b/tests/components/heat_manager/test_websocket.py
+@@ -1766,3 +1766,21 @@ def test_get_entry_skips_entries_without_runtime_data():
+     live_entry.runtime_data = _make_coordinator()
+     hass.config_entries.async_entries = MagicMock(return_value=[dead_entry, live_entry])
+     assert websocket._get_entry(hass) is live_entry
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    ("key", "value"),
++    [("window_off_temp", 0), ("pid_kp", -1), ("boost_default_minutes", 0)],
++)
++async def test_update_config_out_of_range_numeric_is_rejected(key, value):
++    """Audit 12.4: the WS path enforces the same bounds as the config flow."""
++    coord = _make_coordinator()
++    hass = _make_hass_with_entry(coord)
++    conn = _connection()
++
++    await ws_update_config(hass, conn, _msg(**{key: value}))
++
++    conn.send_error.assert_called_once()
++    assert conn.send_error.call_args[0][1] == "invalid_value"
++    hass.config_entries.async_update_entry.assert_not_called()
+diff --git a/tests/components/heat_manager/test_ws_set_room_temp.py b/tests/components/heat_manager/test_ws_set_room_temp.py
+index 7451355..3c73ab0 100644
+--- a/tests/components/heat_manager/test_ws_set_room_temp.py
++++ b/tests/components/heat_manager/test_ws_set_room_temp.py
+@@ -136,3 +136,16 @@ def test_manual_temp_is_kept_in_override_and_cleared_on_leaving():
+     coord.set_room_state(_ROOM, RoomState.NORMAL)
+     assert _ROOM not in coord.room_manual_temp
+     assert _ROOM not in coord.room_override_source
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("bad", [0.0, 33.0, "warm"])
++async def test_out_of_range_temperature_is_rejected(monkeypatch, bad):
++    """Audit 12.4: set_room_temp bounds the requested temperature."""
++    coord = _coord([{"climate_entity": _EID}], write_entity=_EID)
++
++    connection = await _call(monkeypatch, coord, temperature=bad)
++
++    connection.send_error.assert_called_once()
++    assert connection.send_error.call_args[0][1] == "invalid_value"
++    coord.async_call_climate_service.assert_not_called()

@@ -1183,6 +1183,12 @@ def build_state_payload(
         "pause_remaining": ctrl.pause_remaining_minutes,
         "season_mode": coordinator.season_mode.value,
         "effective_season": coordinator.effective_season.value,
+        # v0.74.5: away from the manual button OR from presence/alarm. The
+        # panel lights the Fravær button from this flag.
+        "away_active": bool(
+            coordinator.controller.manual_away
+            or coordinator.presence_engine.away_active
+        ),
         # v0.70.0: why the season is (not) WAKING — see SeasonEngine.wake_check.
         "wake_check": coordinator.season_engine.wake_check,
         "outdoor_temp": outdoor_temp,

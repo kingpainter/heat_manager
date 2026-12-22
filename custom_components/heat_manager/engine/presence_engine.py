@@ -81,6 +81,10 @@ class PresenceEngine:
         # succession and reliably triggering 429 errors on setthermmode.
         self._restore_lock = asyncio.Lock()
         self._all_left_at: datetime | None = None
+        # v0.74.5: True while presence or alarm away has been applied to the
+        # rooms. Cleared by _restore_all_schedule(). Read by the panel so the
+        # Fravær button lights up for away that did not come from a press.
+        self.away_active: bool = False
         self._grace_timer_task: asyncio.Task | None = None  # type: ignore[type-arg]
         self._unsubs: list[Any] = []
         self._register_listeners()
@@ -408,6 +412,7 @@ class PresenceEngine:
         the silent startup resync — mirrors _restore_all_schedule()'s
         notify=False for the equivalent presence-side case.
         """
+        self.away_active = True
         hass = self.coordinator.hass
         # v0.63.0 (F6): Netatmo's away preset is HOME-level — one call sets
         # every room. Send it once and only mark the remaining rooms.
@@ -529,6 +534,7 @@ class PresenceEngine:
             )
             return
         async with self._restore_lock:
+            self.away_active = False
             any_restored = False
             # v0.63.0 (F6): preset_mode: schedule is HOME-level in Netatmo —
             # one call lifts away/frost guard for every room. Send it once.

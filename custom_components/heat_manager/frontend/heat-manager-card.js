@@ -842,11 +842,39 @@ class HeatManagerCard extends HTMLElement {
     }
   }
 
+  // v0.74.6: pressing Boost asks for 1, 1.5 or 2 hours first (the same choice
+  // as the panel). Stopping an active boost is still one press.
   async _boost() {
     if (this._boostActive) { this._boostStop(); return; }
+    this._pickBoostDuration();
+  }
 
-    const boostTemp    = parseFloat(this._config.boost_temp    ?? 24);
-    const boostMinutes = parseInt(this._config.boost_minutes   ?? 30, 10);
+  _pickBoostDuration() {
+    const root = this.shadowRoot;
+    const btn  = root?.querySelector("#boost-btn");
+    if (!btn) return;
+    root.querySelector("#boost-picker")?.remove();
+    const box = document.createElement("div");
+    box.id = "boost-picker";
+    box.className = "boost-picker";
+    box.innerHTML = `
+      <span class="boost-picker-label">${_hmT("card.boost_pick")}</span>
+      <button class="boost-btn" data-boost-min="60">${_hmT("card.boost_1h")}</button>
+      <button class="boost-btn" data-boost-min="90">${_hmT("card.boost_1_5h")}</button>
+      <button class="boost-btn" data-boost-min="120">${_hmT("card.boost_2h")}</button>
+      <button class="boost-btn boost-picker-cancel" data-boost-min="cancel">${_hmT("card.boost_cancel")}</button>`;
+    btn.insertAdjacentElement("afterend", box);
+    box.addEventListener("click", (e) => {
+      const choice = e.target.closest("button[data-boost-min]");
+      if (!choice) return;
+      box.remove();
+      if (choice.dataset.boostMin === "cancel") return;
+      this._boostStart(Number(choice.dataset.boostMin));
+    });
+  }
+
+  async _boostStart(boostMinutes) {
+    const boostTemp = parseFloat(this._config.boost_temp ?? 24);
 
     // Delegates to coordinator.async_boost_start() — the same shared
     // implementation the sidebar panel and the heat_manager.boost_start
@@ -1155,6 +1183,13 @@ class HeatManagerCard extends HTMLElement {
         cursor: pointer; transition: all .15s;
       }
       .boost-btn:hover { background: rgba(249,115,22,0.22); }
+      .boost-picker {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        margin-top: 8px; padding: 8px; border-radius: 12px;
+        background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.3);
+      }
+      .boost-picker-label { color: var(--sub, #94a3b8); font-size: 12px; margin-right: 2px; }
+      .boost-picker .boost-btn { flex: 1 1 auto; min-width: 84px; }
       .boost-info {
         flex: 1; font-size: calc(12px * var(--hm-scale-h)); color: var(--sub); line-height: 1.4;
       }

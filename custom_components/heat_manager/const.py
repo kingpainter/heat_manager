@@ -99,6 +99,10 @@ CONF_AWAY_TEMP_OVERRIDE = "away_temp_override"
 CONF_MIN_ROOM_TEMP = "min_room_temp"
 DEFAULT_MIN_ROOM_TEMP: float = 17.0
 MIN_ROOM_TEMP_RANGE: tuple[float, float] = (5.0, 22.0)
+# Accepted range for a manual room temperature set via heat_manager/set_room_temp.
+# Wider than MIN_ROOM_TEMP_RANGE (the lowest room temperature is a floor, not a
+# target), and capped at the highest TRV setpoint the config flow allows.
+SET_ROOM_TEMP_RANGE: tuple[float, float] = (5.0, 32.0)
 
 # ── Interior doors (2026-09-11) ──────────────────────────────────────────────
 # An interior door connects TWO rooms — unlike CONF_WINDOW_SENSORS (which

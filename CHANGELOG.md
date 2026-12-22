@@ -9,6 +9,37 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.5] — 2026-12-22
+
+### Fixed
+- **WebSocket numeric settings are bounded like the config flow.** `heat_manager/update_config`
+  now rejects values outside the config flow ranges (e.g. `window_off_temp = 0` or a negative
+  `pid_kp`) with an `invalid_value` error instead of saving them.
+- **`heat_manager/set_room_temp` validates the requested temperature.** Values outside 5–32 °C,
+  or non-numeric values, are rejected with an `invalid_value` error.
+- **Fravær in the controller box also needs two presses**, like Tænd and Sluk.
+- **The panel refreshes right after Tænd, Sluk and Fravær**, so the new state shows without a page reload.
+- **The Boost duration chooser appears directly under the controller buttons** instead of at the bottom of the box.
+- **Boost asks for a duration in the controller box.** Pressing Boost shows 1 hour, 1.5 hours,
+  2 hours or Cancel, and boost starts for the chosen time instead of the global default. Stopping
+  boost is still a single press.
+- **Tænd (ON) now needs two presses in the controller box, like Sluk (OFF).** The first press
+  arms the button and shows "Tryk igen for at tænde"; a second press within 3 seconds turns
+  the heating on. Both buttons use the same helper.
+- **The mobile card's Boost button also asks for a duration** (1 hour, 1.5 hours or 2 hours).
+  Stopping an active boost is still one press.
+- **The Fravær button in the controller box lights up for every away.** It is lit when pressed,
+  and also when presence or the alarm puts the house in away. Before, it only lit when the
+  controller was ON and away had been pressed. Backed by a new `away_active` field in
+  `heat_manager/get_state`.
+- **Panel "Aktiv" quick stat counts only rooms with a valve**, matching the initial render after
+  the first 60 s poll. "Passiv" and "Døre" are now refreshed by the same poll.
+- **Undefined panel CSS variables** (`--fg`, `--accent`, `--accent2`, `--mono`) now have values.
+- **Danish labels** for night start/end hour (`Starttid`/`Sluttid`) and the room schedule entry
+  are translated in `da.json`.
+- **Update required:** Restart Home Assistant (Python changes). Hard-reload the browser (Ctrl+F5)
+  or clear the mobile app frontend cache for the panel changes.
+
 ## [0.74.4] — 2026-12-20
 
 ### Changed

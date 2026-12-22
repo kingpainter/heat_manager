@@ -1766,3 +1766,21 @@ def test_get_entry_skips_entries_without_runtime_data():
     live_entry.runtime_data = _make_coordinator()
     hass.config_entries.async_entries = MagicMock(return_value=[dead_entry, live_entry])
     assert websocket._get_entry(hass) is live_entry
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("window_off_temp", 0), ("pid_kp", -1), ("boost_default_minutes", 0)],
+)
+async def test_update_config_out_of_range_numeric_is_rejected(key, value):
+    """Audit 12.4: the WS path enforces the same bounds as the config flow."""
+    coord = _make_coordinator()
+    hass = _make_hass_with_entry(coord)
+    conn = _connection()
+
+    await ws_update_config(hass, conn, _msg(**{key: value}))
+
+    conn.send_error.assert_called_once()
+    assert conn.send_error.call_args[0][1] == "invalid_value"
+    hass.config_entries.async_update_entry.assert_not_called()

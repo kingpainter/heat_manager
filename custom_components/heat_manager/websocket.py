@@ -108,6 +108,7 @@ from .const import (
     FF_WEIGHT,
     MIN_ROOM_TEMP_RANGE,
     PID_SETPOINT_MARGIN,
+    SET_ROOM_TEMP_RANGE,
     SOLAR_GAIN_LUX_THRESHOLD,
     SOLAR_GAIN_MAX_REDUCTION,
     SOLAR_GAIN_WEIGHT,
@@ -285,6 +286,22 @@ async def ws_set_room_temp(
     coordinator: HeatManagerCoordinator = entry.runtime_data
     room_name = msg["room_name"]
     temperature = msg.get("temperature")
+    if temperature is not None:
+        try:
+            temp_value = float(temperature)
+        except (TypeError, ValueError):
+            connection.send_error(
+                msg["id"], "invalid_value", "temperature must be a number"
+            )
+            return
+        if not (SET_ROOM_TEMP_RANGE[0] <= temp_value <= SET_ROOM_TEMP_RANGE[1]):
+            connection.send_error(
+                msg["id"],
+                "invalid_value",
+                f"temperature must be between {SET_ROOM_TEMP_RANGE[0]} "
+                f"and {SET_ROOM_TEMP_RANGE[1]}",
+            )
+            return
     duration = int(msg.get("duration_min", 60))
 
     # Find room config
@@ -621,6 +638,38 @@ _NUMERIC_CONFIG_FIELDS: dict[str, tuple[type, float | int]] = {
     CONF_DOOR_HEAT_SHARE_MAX_REDUCTION: (float, DOOR_HEAT_SHARE_MAX_REDUCTION),
 }
 
+# Bounds for numeric fields, mirrored from the config flow selectors so the
+# WebSocket path cannot write values the UI would refuse (audit 12.4: e.g.
+# window_off_temp=0 or a negative pid_kp was accepted). Fields without a
+# bound here are still type-checked only.
+_NUMERIC_CONFIG_BOUNDS: dict[str, tuple[float, float]] = {
+    CONF_WINDOW_WARNING_MIN: (5, 180),
+    CONF_WINDOW_DELAY_DEFAULT_MIN: (0, 60),
+    CONF_WINDOW_OFF_TEMP: (5, 20),
+    CONF_GRACE_DAY_MIN: (5, 120),
+    CONF_GRACE_NIGHT_MIN: (5, 60),
+    CONF_AUTO_OFF_TEMP_THRESHOLD: (10, 30),
+    CONF_AUTO_OFF_TEMP_DAYS: (1, 14),
+    CONF_NIGHT_SETBACK_TEMP: (0.5, 5.0),
+    CONF_NIGHT_START_HOUR: (18, 23),
+    CONF_NIGHT_END_HOUR: (4, 10),
+    CONF_BOOST_DEFAULT_TEMP: (15, 32),
+    CONF_BOOST_DEFAULT_MINUTES: (1, 240),
+    CONF_PID_KP: (0, 5),
+    CONF_PID_KI: (0, 0.5),
+    CONF_PID_KD: (0, 2),
+    CONF_FF_REFERENCE_OUTDOOR_TEMP: (-10, 22),
+    CONF_FF_WEIGHT: (0, 0.1),
+    CONF_FF_MAX_CONTRIBUTION: (0, 0.6),
+    CONF_SOLAR_GAIN_LUX_THRESHOLD: (500, 30000),
+    CONF_SOLAR_GAIN_WEIGHT: (0, 0.5),
+    CONF_SOLAR_GAIN_MAX_REDUCTION: (0, 0.8),
+    CONF_DOOR_HEAT_SHARE_MIN_NEIGHBOR_POWER: (0, 1.0),
+    CONF_DOOR_HEAT_SHARE_MIN_TEMP_DIFF: (0.5, 6.0),
+    CONF_DOOR_HEAT_SHARE_WEIGHT: (0, 0.5),
+    CONF_DOOR_HEAT_SHARE_MAX_REDUCTION: (0, 0.8),
+}
+
 
 @websocket_api.websocket_command(
     {
@@ -738,6 +787,14 @@ async def ws_update_config(
             except (TypeError, ValueError):
                 connection.send_error(
                     msg["id"], "invalid_value", f"Invalid value for {key}"
+                )
+                return
+            bounds = _NUMERIC_CONFIG_BOUNDS.get(key)
+            if bounds is not None and not (bounds[0] <= new_num <= bounds[1]):
+                connection.send_error(
+                    msg["id"],
+                    "invalid_value",
+                    f"{key} must be between {bounds[0]} and {bounds[1]}",
                 )
                 return
             if current_options.get(key, numeric_default) != new_num:

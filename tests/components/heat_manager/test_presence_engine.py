@@ -668,3 +668,24 @@ async def test_bug_b20_restore_all_schedule_default_notify_true_unchanged():
 
     calls = coordinator.hass.services.async_call.await_args_list
     assert any(c.args[0] == "notify" for c in calls)
+
+
+# ── v0.74.5: away_active flag for the panel's Fravær button ──────────────────
+
+
+@pytest.mark.asyncio
+async def test_away_active_set_when_rooms_go_away_and_cleared_on_restore():
+    rooms = [_make_room("Kitchen", "climate.kitchen")]
+    coordinator = _make_coordinator(rooms=rooms, someone_home=True)
+    state_mock = MagicMock()
+    state_mock.attributes = {"preset_mode": "schedule"}
+    coordinator.hass.states.get = MagicMock(return_value=state_mock)
+
+    engine = PresenceEngine(coordinator)
+    assert engine.away_active is False
+
+    await engine._set_all_away()
+    assert engine.away_active is True
+
+    await engine._restore_all_schedule(force=True, notify=False)
+    assert engine.away_active is False

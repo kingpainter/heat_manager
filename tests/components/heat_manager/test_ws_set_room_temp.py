@@ -136,3 +136,16 @@ def test_manual_temp_is_kept_in_override_and_cleared_on_leaving():
     coord.set_room_state(_ROOM, RoomState.NORMAL)
     assert _ROOM not in coord.room_manual_temp
     assert _ROOM not in coord.room_override_source
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad", [0.0, 33.0, "warm"])
+async def test_out_of_range_temperature_is_rejected(monkeypatch, bad):
+    """Audit 12.4: set_room_temp bounds the requested temperature."""
+    coord = _coord([{"climate_entity": _EID}], write_entity=_EID)
+
+    connection = await _call(monkeypatch, coord, temperature=bad)
+
+    connection.send_error.assert_called_once()
+    assert connection.send_error.call_args[0][1] == "invalid_value"
+    coord.async_call_climate_service.assert_not_called()

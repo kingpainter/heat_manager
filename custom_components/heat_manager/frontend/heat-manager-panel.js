@@ -358,12 +358,16 @@ class HeatManagerPanel extends HTMLElement {
     };
     const inactive = { bg:"transparent", border:"rgba(148,163,184,0.15)", color:"var(--sub)" };
 
-    const away  = !!this._data?.manual_away;
-    const shown = ctrl === "on" && away ? "away" : ctrl;
+    // v0.74.5: the Fravær button lights for any away — pressed, or applied
+    // by presence/alarm (away_active). While ON and away, the ON button stays
+    // unlit, as before.
+    const awayOn   = this._awayActive();
+    const shownCtl = awayOn && ctrl === "on" ? null : ctrl;
     ["on","pause","off","away"].forEach(name => {
       const btn = root.querySelector(`#ctrl-btn-${name}`);
       if (!btn) return;
-      const s = shown === name ? (styles[name] ?? inactive) : inactive;
+      const lit = name === "away" ? awayOn : shownCtl === name;
+      const s = lit ? (styles[name] ?? inactive) : inactive;
       btn.style.background  = s.bg;
       btn.style.borderColor = s.border;
       btn.style.color       = s.color;
@@ -473,16 +477,18 @@ class HeatManagerPanel extends HTMLElement {
     const root  = this.shadowRoot;
     const rooms = this._data?.rooms ?? [];
     const vals  = {
-      "qs-active":  { v: rooms.filter(r => r.state === "normal").length,     color: "var(--amber)" },
+      "qs-active":  { v: rooms.filter(r => r.state === "normal" && r.climate_entity).length, color: "var(--amber)" },
+      "qs-passive": { v: rooms.filter(r => r.state === "normal" && !r.climate_entity).length, color: "var(--sub)" },
       "qs-away":    { v: rooms.filter(r => r.state === "away").length,        color: "var(--sub)"   },
       "qs-window":  { v: rooms.filter(r => r.state === "window_open").length, color: null           },
       "qs-preheat": { v: rooms.filter(r => r.state === "pre_heat").length,    color: "var(--teal)"  },
+      "qs-doors":   { v: (this._data?.doors ?? []).filter(d => d.is_open).length, color: null           },
     };
     for (const [id, { v, color }] of Object.entries(vals)) {
       const el = root.querySelector(`[data-qs="${id}"]`);
       if (!el) return; // Not on current tab — skip silently
       el.textContent = String(v);
-      if (id === "qs-window") {
+      if (id === "qs-window" || id === "qs-doors") {
         el.style.color = v > 0 ? "var(--red)" : "var(--sub)";
       } else if (color) {
         el.style.color = color;
@@ -1248,6 +1254,77 @@ class HeatManagerPanel extends HTMLElement {
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
+  // v0.74.6: duration chooser shown under the controller buttons on Boost.
+  _pickBoostDuration(btn) {
+    const wrap = btn.closest(".ctrl-btns-wrap");
+    if (!wrap) return;
+    wrap.querySelector("#boost-picker")?.remove();
+    const box = document.createElement("div");
+    box.id = "boost-picker";
+    box.className = "boost-picker";
+    box.innerHTML = `
+      <span class="boost-picker-label">${this._t("ctrl.boost_pick")}</span>
+      <button class="ctrl-btn ctrl-btn-boost" data-boost-min="60">${this._t("ctrl.dur_1h")}</button>
+      <button class="ctrl-btn ctrl-btn-boost" data-boost-min="90">${this._t("ctrl.boost_1_5h")}</button>
+      <button class="ctrl-btn ctrl-btn-boost" data-boost-min="120">${this._t("ctrl.dur_2h")}</button>
+      <button class="ctrl-btn" data-boost-min="cancel">${this._t("ctrl.boost_cancel")}</button>`;
+    const row = btn.closest(".ctrl-btn-row") ?? wrap;
+    row.insertAdjacentElement("afterend", box);
+    box.addEventListener("click", async (e) => {
+      const choice = e.target.closest("button[data-boost-min]");
+      if (!choice) return;
+      box.remove();
+      if (choice.dataset.boostMin === "cancel") return;
+      await this._boostCall(btn, Number(choice.dataset.boostMin));
+    });
+  }
+
+  // Start (minutes given) or stop (minutes null) boost, then refresh the UI.
+  async _boostCall(btn, minutes) {
+    const isActive = btn.classList.contains("active");
+    const msg = { type: isActive ? "heat_manager/boost_stop" : "heat_manager/boost_start" };
+    if (!isActive && minutes != null) msg.duration_minutes = minutes;
+    try {
+      const result = await this._hass.callWS(msg);
+      // Reflect immediately instead of waiting for the next 30 s poll —
+      // _load() below will reconcile with authoritative backend data shortly.
+      if (this._data) {
+        this._data.boost_remaining_minutes = isActive ? 0 : (result?.boost_remaining_minutes ?? minutes ?? 30);
+        (this._data.rooms ?? []).forEach(r => { r.boost_active = !isActive; });
+      }
+      this._patchControllerHero();
+      this._startBoostCountdown();
+      this._showToast(this._t(isActive ? "toast.boost_off" : "toast.boost_on"), "success"); // v0.3.9
+      // Refresh data so room cards update
+      setTimeout(() => this._load(), 300);
+    } catch (e) {
+      btn.style.opacity = "0.4";
+      setTimeout(() => { btn.style.opacity = ""; }, 800);
+      this._showToast(this._t("toast.boost_failed"), "error"); // v0.3.9
+      console.info("[HeatManager] boost WS failed:", e);
+    }
+  }
+
+  // v0.74.6: Tænd and Sluk need two presses. The first press arms the button
+  // and swaps its label; a second press within 3 s runs onConfirm. Off used to
+  // do this inline; both buttons now share it.
+  _armedClick(btn, confirmText, onConfirm) {
+    if (btn.dataset.armed === "1") {
+      clearTimeout(btn._armTimer);
+      delete btn.dataset.armed;
+      btn.textContent = btn.dataset.origLabel;
+      onConfirm();
+      return;
+    }
+    btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
+    btn.dataset.armed = "1";
+    btn.textContent = confirmText();
+    btn._armTimer = setTimeout(() => {
+      delete btn.dataset.armed;
+      btn.textContent = btn.dataset.origLabel;
+    }, 3000);
+  }
+
   async _setController(state) {
     try {
       await this._hass.callService("heat_manager", "set_controller_state", { state });
@@ -1257,6 +1334,9 @@ class HeatManagerPanel extends HTMLElement {
       this._patchControllerHero();
       this._patchTopbarBadge();
       this._startPauseCountdown();
+      // v0.74.6: pull fresh state so the box shows the new controller state
+      // without a page reload.
+      setTimeout(() => this._load(), 300);
     } catch (e) {
       console.error("[HeatManager]", e);
       this._showToast(this._t("toast.controller_failed"), "error");
@@ -1266,10 +1346,14 @@ class HeatManagerPanel extends HTMLElement {
   async _setAway(enabled) {
     try {
       await this._hass.callService("heat_manager", "set_away_mode", { enabled });
-      if (this._data) this._data.manual_away = enabled;
+      if (this._data) {
+        this._data.manual_away = enabled;
+        this._data.away_active = enabled;
+      }
       this._patchController();
       this._patchControllerHero();
       this._patchTopbarBadge();
+      setTimeout(() => this._load(), 300);
     } catch (e) {
       console.error("[HeatManager]", e);
       this._showToast(this._t("toast.controller_failed"), "error");
@@ -1439,7 +1523,9 @@ class HeatManagerPanel extends HTMLElement {
 
   _ctrlIcon(s) { return ({ on:"🔥", pause:"⏸", off:"❄️" })[s] ?? "●"; }
   _ctrlTitle(s) { return ["on", "pause", "off", "away"].includes(s) ? this._t(`ctrl.title.${s}`) : s; }
-  _heroState(ctrl) { return ctrl === "on" && this._data?.manual_away ? "away" : ctrl; }
+  _heroState(ctrl) { return ctrl === "on" && this._awayActive() ? "away" : ctrl; }
+  // v0.74.5: away is on when the user pressed Fravær or presence/alarm applied it.
+  _awayActive() { return !!(this._data?.manual_away || this._data?.away_active); }
 
   // v0.71.0: health_label is "good"/"ok"/"poor" (older backends sent the
   // Danish "god"/"ok"/"dårlig" — still accepted).
@@ -1556,6 +1642,10 @@ class HeatManagerPanel extends HTMLElement {
         --red:         #ef4444;
         --teal:        #0ea5e9;
         --teal-glow:   rgba(14,165,233,0.15);
+        --fg:          var(--text);
+        --accent:      var(--teal);
+        --accent2:     var(--teal);
+        --mono:        ui-monospace, SFMono-Regular, Menlo, monospace;
         --green:       #10b981;
         --card-radius: 18px;
         font-family: 'DM Sans', var(--paper-font-body1_-_font-family, sans-serif);
@@ -2000,6 +2090,13 @@ class HeatManagerPanel extends HTMLElement {
       .resume-btn:hover { background: rgba(234,179,8,0.1); }
 
       /* D) Boost button */
+      .boost-picker {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        margin: 0 0 10px; padding: 10px; border-radius: 12px;
+        background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.3);
+      }
+      .boost-picker-label { color: var(--sub); font-size: 13px; margin-right: 4px; }
+      .boost-picker .ctrl-btn { flex: 1 1 auto; min-width: 90px; }
       .ctrl-btn-boost {
         border-color: rgba(168,85,247,0.3) !important;
         color: rgba(168,85,247,0.6) !important;
@@ -4464,29 +4561,16 @@ class HeatManagerPanel extends HTMLElement {
         this._showToast(this._t("toast.season_failed"), "error");
       }
     });
-    root.querySelector("[data-action='on']"    )?.addEventListener("click", () => this._setController("on"));
-    root.querySelector("[data-action='away']"  )?.addEventListener("click", () => this._setAway(true));
+    root.querySelector("[data-action='on']"    )?.addEventListener("click", (e) =>
+      this._armedClick(e.currentTarget, () => this._t("ctrl.btn_on_confirm"), () => this._setController("on")));
+    root.querySelector("[data-action='away']"  )?.addEventListener("click", (e) =>
+      this._armedClick(e.currentTarget, () => this._t("ctrl.btn_away_confirm"), () => this._setAway(true)));
     // 2026-09-07 audit fix (UI/UX-5): "Sluk hele huset" had no confirmation
     // at all — one misclick turned off heating for every room. Click-to-arm
     // instead of a blocking native confirm(), consistent with the rest of
     // this panel's non-blocking UI (toasts, inline patches).
-    root.querySelector("[data-action='off']"   )?.addEventListener("click", (e) => {
-      const btn = e.currentTarget;
-      if (btn.dataset.confirmOff === "1") {
-        clearTimeout(this._offConfirmTimer);
-        delete btn.dataset.confirmOff;
-        btn.textContent = btn.dataset.offOrigLabel || "❄️ " + this._t("ctrl.btn_off");
-        this._setController("off");
-        return;
-      }
-      btn.dataset.offOrigLabel = btn.dataset.offOrigLabel || btn.textContent;
-      btn.dataset.confirmOff = "1";
-      btn.textContent = this._t("ctrl.btn_off_confirm");
-      this._offConfirmTimer = setTimeout(() => {
-        delete btn.dataset.confirmOff;
-        btn.textContent = btn.dataset.offOrigLabel;
-      }, 3000);
-    });
+    root.querySelector("[data-action='off']"   )?.addEventListener("click", (e) =>
+      this._armedClick(e.currentTarget, () => this._t("ctrl.btn_off_confirm"), () => this._setController("off")));
     root.querySelector("[data-action='resume']")?.addEventListener("click", () => this._resume());
     root.querySelector("[data-action='pause']" )?.addEventListener("click", () => {
       const min = parseInt(root.querySelector("#pause-dur")?.value ?? "120", 10);
@@ -4502,29 +4586,15 @@ class HeatManagerPanel extends HTMLElement {
     // _patchControllerHero(), called on every refresh via _patchAll() —
     // see that method for why the old one-time sync here was insufficient.
 
-    // D) Boost button — toggles boost service if available
+    // D) Boost button. Starting boost asks for a duration (v0.74.6: 1, 1.5 or
+    // 2 hours) instead of using the global default. Stopping is one press.
     root.querySelector("[data-action='boost']")?.addEventListener("click", async () => {
       const btn = root.querySelector("#ctrl-btn-boost");
       if (!btn) return;
-      const isActive = btn.classList.contains("active");
-      try {
-        const result = await this._hass.callWS({ type: isActive ? "heat_manager/boost_stop" : "heat_manager/boost_start" });
-        // Reflect immediately instead of waiting for the next 30 s poll —
-        // _load() below will reconcile with authoritative backend data shortly.
-        if (this._data) {
-          this._data.boost_remaining_minutes = isActive ? 0 : (result?.boost_remaining_minutes ?? 30);
-          (this._data.rooms ?? []).forEach(r => { r.boost_active = !isActive; });
-        }
-        this._patchControllerHero();
-        this._startBoostCountdown();
-        this._showToast(this._t(isActive ? "toast.boost_off" : "toast.boost_on"), "success"); // v0.3.9
-        // Refresh data so room cards update
-        setTimeout(() => this._load(), 300);
-      } catch (e) {
-        btn.style.opacity = "0.4";
-        setTimeout(() => { btn.style.opacity = ""; }, 800);
-        this._showToast(this._t("toast.boost_failed"), "error"); // v0.3.9
-        console.info("[HeatManager] boost WS failed:", e);
+      if (btn.classList.contains("active")) {
+        await this._boostCall(btn, null);
+      } else {
+        this._pickBoostDuration(btn);
       }
     });
     // v0.60.0: the smart status line's clicks are delegated from the root
