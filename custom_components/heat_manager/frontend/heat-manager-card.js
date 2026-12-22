@@ -415,27 +415,31 @@ class HeatManagerCard extends HTMLElement {
     this._updateInPlace();
   }
 
-  _roomState(name) {
+  // v0.74.7: find a room's state sensor by its room_name attribute, not by
+  // the entity_id suffix. HA transliterates æ/ø/å in entity_ids (Køkken ->
+  // sensor.kokken_state), so the old suffix match never found those rooms
+  // and they silently showed "normal" with no blocking sources.
+  _roomStateSensor(name) {
     const states = this._hass?.states ?? {};
-    const key = name.toLowerCase().replace(/\s+/g, "_");
+    const want = String(name ?? "").toLowerCase();
     for (const id of Object.keys(states)) {
-      if (id.startsWith("sensor.") && id.endsWith("_" + key + "_state")) return states[id].state;
+      if (!id.startsWith("sensor.")) continue;
+      const attrs = states[id].attributes ?? {};
+      if (!("blocking_sources" in attrs)) continue; // RoomStateSensor only
+      if (String(attrs.room_name ?? "").toLowerCase() === want) return states[id];
     }
-    return "normal";
+    return null;
+  }
+
+  _roomState(name) {
+    return this._roomStateSensor(name)?.state ?? "normal";
   }
 
   // v0.9.0: per-room blocking sources — read from the room's own state
   // sensor's blocking_sources attribute (sensor.py RoomStateSensor), the
   // same entity _roomState() already reads .state from.
   _roomBlockingSources(name) {
-    const states = this._hass?.states ?? {};
-    const key = name.toLowerCase().replace(/\s+/g, "_");
-    for (const id of Object.keys(states)) {
-      if (id.startsWith("sensor.") && id.endsWith("_" + key + "_state")) {
-        return states[id].attributes?.blocking_sources ?? [];
-      }
-    }
-    return [];
+    return this._roomStateSensor(name)?.attributes?.blocking_sources ?? [];
   }
 
   // v0.14.0: which caller ("switch"/"remote") currently holds this room in
@@ -449,14 +453,7 @@ class HeatManagerCard extends HTMLElement {
   // v0.59.0: any attribute off the room's state sensor (override_source,
   // override_expires_at, override_since, ...).
   _roomStateAttr(name, attr) {
-    const states = this._hass?.states ?? {};
-    const key = name.toLowerCase().replace(/\s+/g, "_");
-    for (const id of Object.keys(states)) {
-      if (id.startsWith("sensor.") && id.endsWith("_" + key + "_state")) {
-        return states[id].attributes?.[attr] ?? null;
-      }
-    }
-    return null;
+    return this._roomStateSensor(name)?.attributes?.[attr] ?? null;
   }
 
   // ── v0.60.0: compact smart status line ──────────────────────────────────
