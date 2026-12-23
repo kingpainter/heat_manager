@@ -140,3 +140,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.8 | 2026-12-22 | Patch | Room deletion/rename cleans up doors and room state, calibration pruning, Æ/Ø/Å room lookup in mobile card, away colour in topbar, translated Boost/OK labels |
 | 0.74.9 | 2026-12-23 | Patch | Shutdown snapshot failures logged at WARNING instead of DEBUG |
 | 0.74.10 | 2026-12-23 | Patch | Window-open valve writes counted in trv_writes diagnostic (send unchanged) |
+| 0.74.11 | 2026-12-23 | Patch | Panel split step A (CSS in heat-manager-panel.css) and B (config tab in heat-manager-panel-config.js) |

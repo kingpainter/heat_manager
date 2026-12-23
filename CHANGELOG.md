@@ -9,11 +9,13 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.11] — 2026-12-23
+
 ### Changed
 
 - Panel: the stylesheet moved out of `heat-manager-panel.js` into `frontend/heat-manager-panel.css`, served at `/api/heat_manager-panel-css`. No visual change intended. First step of splitting the panel file.
 - Panel: the configuration tab moved from `heat-manager-panel.js` into `frontend/heat-manager-panel-config.js`, mixed into the panel class. No behaviour change intended. Second step of splitting the panel file.
-- **Update required:** Restart Home Assistant (new static path) and hard-reload the browser (Ctrl+F5).
+- **Update required:** Restart Home Assistant (new static paths) and hard-reload the browser (Ctrl+F5).
 
 ## [0.74.10] — 2026-12-23
 
