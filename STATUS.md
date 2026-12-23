@@ -1,8 +1,8 @@
 # Heat Manager — Project Status
 
-**Last updated:** 2026-12-22 · v0.74.8
-**Version (GitHub):** 0.74.8 — see CHANGELOG.md for release details
-**Version (HA server):** verify live before relying on 0.74.8 — see CHANGELOG.md before deploying
+**Last updated:** 2026-12-23 · v0.74.9
+**Version (GitHub):** 0.74.9 — see CHANGELOG.md for release details
+**Version (HA server):** verify live before relying on 0.74.9 — see CHANGELOG.md before deploying
 **Target:** Home Assistant 2025.1+
 **Language:** English primary · Danish translations included
 **Status:** Stable, actively developed. This file was badly out of date (last

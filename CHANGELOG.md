@@ -9,6 +9,13 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.9] — 2026-12-23
+
+### Fixed
+
+- Shutdown: failures while saving the event log, override/boost snapshot or group-toggle snapshot are logged at WARNING instead of DEBUG, so lost state is visible in the log.
+- **Update required:** Restart Home Assistant (Python change).
+
 ## [0.74.8] — 2026-12-22
 
 ### Fixed
