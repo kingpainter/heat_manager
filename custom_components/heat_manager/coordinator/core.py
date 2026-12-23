@@ -269,17 +269,17 @@ class HeatManagerCoordinator(CoordinatorPid):
             self._persist_event_log_snapshot()
         # broad-except-rationale: best-effort; must not block the engine shutdowns that follow
         except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Event log persist on shutdown failed: %s", err)
+            _LOGGER.warning("Event log persist on shutdown failed: %s", err)
         try:
             self._persist_override_snapshot()
         # broad-except-rationale: best-effort; must not block the engine shutdowns that follow
         except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Override/boost snapshot persist on shutdown failed: %s", err)
+            _LOGGER.warning("Override/boost snapshot persist on shutdown failed: %s", err)
         try:
             self._persist_group_toggle_snapshot()
         # broad-except-rationale: best-effort; must not block the engine shutdowns that follow
         except Exception as err:  # noqa: BLE001
-            _LOGGER.debug("Group-toggle snapshot persist on shutdown failed: %s", err)
+            _LOGGER.warning("Group-toggle snapshot persist on shutdown failed: %s", err)
         await self.presence_engine.async_shutdown()
         await self.window_engine.async_shutdown()
         await self.door_engine.async_shutdown()
