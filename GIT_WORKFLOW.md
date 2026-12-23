@@ -139,3 +139,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.7 | 2026-12-22 | Patch | Frontend: translated Boost and OK labels, card editor boost temperature range aligned to 15–32 °C |
 | 0.74.8 | 2026-12-22 | Patch | Room deletion/rename cleans up doors and room state, calibration pruning, Æ/Ø/Å room lookup in mobile card, away colour in topbar, translated Boost/OK labels |
 | 0.74.9 | 2026-12-23 | Patch | Shutdown snapshot failures logged at WARNING instead of DEBUG |
+| 0.74.10 | 2026-12-23 | Patch | Window-open valve writes counted in trv_writes diagnostic (send unchanged) |
