@@ -766,6 +766,14 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         log.append((now, service, value))
         self.trv_last_write_at[entity_id] = now
 
+    def record_trv_write(
+        self, entity_id: str, service: str, data: dict[str, Any] | None
+    ) -> None:
+        """Count a climate write that an engine sends straight to hass.services
+        (v0.74.10, window engine). Only counts: timing and the call itself are
+        unchanged, so a close is never delayed by this."""
+        self._record_trv_write(entity_id, service, data)
+
     def record_trv_write_blocked(self, entity_id: str, setpoint: float) -> None:
         """Count one cloud write that the rate limit held back (v0.74.1), and
         keep when and which setpoint it was (v0.74.2)."""

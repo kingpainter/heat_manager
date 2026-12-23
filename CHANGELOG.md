@@ -9,6 +9,10 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Changed
+
+- Window engine: writes that open a window (valve set to off temperature) are now counted in the `trv_writes` diagnostic. The write itself is unchanged, so closing a valve is not delayed.
+
 ## [0.74.9] — 2026-12-23
 
 ### Fixed

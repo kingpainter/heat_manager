@@ -296,6 +296,10 @@ class WindowEngine:
             # direct assignment; behaviour is unchanged.
             target_temp = off_temp
             for write_id in write_entities:
+                # v0.74.10: counted in trv_writes, but sent exactly as before.
+                self.coordinator.record_trv_write(
+                    write_id, "set_temperature", {"temperature": target_temp}
+                )
                 await self.coordinator.hass.services.async_call(
                     "climate",
                     "set_temperature",
