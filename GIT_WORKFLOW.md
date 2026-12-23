@@ -142,3 +142,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.10 | 2026-12-23 | Patch | Window-open valve writes counted in trv_writes diagnostic (send unchanged) |
 | 0.74.11 | 2026-12-23 | Patch | Panel split step A (CSS in heat-manager-panel.css) and B (config tab in heat-manager-panel-config.js) |
 | 0.74.12 | 2026-12-23 | Patch | CI fix: translation test reads every heat-manager frontend file after the panel split |
+| 0.74.13 | 2026-12-23 | Patch | Panel split phase C: rooms tab moved to heat-manager-panel-rooms.js |

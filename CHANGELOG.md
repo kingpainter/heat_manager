@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.13] — 2026-12-23
+
+### Changed
+
+- Panel: the rooms tab (room detail rows, Netatmo block, expand/collapse state and room-card events) moved from `heat-manager-panel.js` to `heat-manager-panel-rooms.js`, served at `/api/heat_manager-panel-rooms.js`. No functional change.
+
 ## [0.74.12] — 2026-12-23
 
 ### Fixed
