@@ -26,7 +26,9 @@ from custom_components.heat_manager import websocket
 ROOT = Path(__file__).resolve().parents[3] / "custom_components" / "heat_manager"
 FRONTEND = ROOT / "frontend"
 TRANSLATIONS = FRONTEND / "translations"
-JS_FILES = [FRONTEND / "heat-manager-panel.js", FRONTEND / "heat-manager-card.js"]
+# Every frontend module, so a split file (e.g. heat-manager-panel-config.js) is
+# still checked. Adding a file here is no longer a manual step.
+JS_FILES = sorted(FRONTEND.glob("heat-manager-*.js"))
 
 # Any quoted dotted name — catches keys passed straight to _t("…") as well as
 # keys picked in a ternary (_t(x ? "a.b" : "a.c")). Only names whose first

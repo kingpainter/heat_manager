@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.12] — 2026-12-23
+
+### Fixed
+
+- CI: `test_no_unused_english_keys` failed after the panel split because the test only read `heat-manager-panel.js` and `heat-manager-card.js`. The test now reads every `heat-manager-*.js` file.
+
 ## [0.74.11] — 2026-12-23
 
 ### Changed
