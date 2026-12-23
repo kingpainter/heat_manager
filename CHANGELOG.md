@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.15] — 2026-12-23
+
+### Changed
+
+- Panel: the controller methods (controller ring and hero patching, boost start/stop, away mode and pause) moved from `heat-manager-panel.js` to `heat-manager-panel-controller.js`, served at `/api/heat_manager-panel-controller.js`. No functional change.
+
 ## [0.74.14] — 2026-12-23
 
 ### Fixed
