@@ -137,7 +137,9 @@ async def async_register_static_paths(hass: HomeAssistant) -> None:
     panel_controller_file = os.path.join(frontend_dir, PANEL_CONTROLLER_FILE)
     if os.path.exists(panel_controller_file):
         static_paths.append(
-            StaticPathConfig(PANEL_CONTROLLER_URL, panel_controller_file, cache_headers=False)
+            StaticPathConfig(
+                PANEL_CONTROLLER_URL, panel_controller_file, cache_headers=False
+            )
         )
     panel_smart_file = os.path.join(frontend_dir, PANEL_SMART_FILE)
     if os.path.exists(panel_smart_file):
