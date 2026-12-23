@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.16] — 2026-12-23
+
+### Changed
+
+- Panel: the smart line (status line under the header: messages, detail fold-out, event list, rotation and remote-action feedback) moved from `heat-manager-panel.js` to `heat-manager-panel-smart.js`, served at `/api/heat_manager-panel-smart.js`. No functional change.
+
 ## [0.74.15] — 2026-12-23
 
 ### Changed

@@ -66,6 +66,8 @@ PANEL_ROOMS_URL = f"/api/{DOMAIN}-panel-rooms.js"
 PANEL_ROOMS_FILE = "heat-manager-panel-rooms.js"
 PANEL_CONTROLLER_URL = f"/api/{DOMAIN}-panel-controller.js"
 PANEL_CONTROLLER_FILE = "heat-manager-panel-controller.js"
+PANEL_SMART_URL = f"/api/{DOMAIN}-panel-smart.js"
+PANEL_SMART_FILE = "heat-manager-panel-smart.js"
 FRONTEND_DIR = "frontend"
 
 _STATIC_SESSION_KEY = f"{DOMAIN}_static_paths_registered"
@@ -136,6 +138,11 @@ async def async_register_static_paths(hass: HomeAssistant) -> None:
     if os.path.exists(panel_controller_file):
         static_paths.append(
             StaticPathConfig(PANEL_CONTROLLER_URL, panel_controller_file, cache_headers=False)
+        )
+    panel_smart_file = os.path.join(frontend_dir, PANEL_SMART_FILE)
+    if os.path.exists(panel_smart_file):
+        static_paths.append(
+            StaticPathConfig(PANEL_SMART_URL, panel_smart_file, cache_headers=False)
         )
     panel_css_file = os.path.join(frontend_dir, PANEL_CSS_FILE)
     if os.path.exists(panel_css_file):

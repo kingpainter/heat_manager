@@ -145,3 +145,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.13 | 2026-12-23 | Patch | Panel split phase C: rooms tab moved to heat-manager-panel-rooms.js |
 | 0.74.14 | 2026-12-23 | Patch | Fix: missing commas in heat-manager-panel-rooms.js broke the panel load |
 | 0.74.15 | 2026-12-23 | Patch | Panel split phase D: controller methods moved to heat-manager-panel-controller.js |
+| 0.74.16 | 2026-12-23 | Patch | Panel split phase E: smart line moved to heat-manager-panel-smart.js |
