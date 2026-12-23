@@ -58,6 +58,10 @@ PANEL_ICON = "mdi:radiator"
 PANEL_FILE = "heat-manager-panel.js"
 CARDS_FILE = "heat-manager-card.js"
 LOGO_FILE = "heat_manager_logo1.png"
+PANEL_CSS_URL = f"/api/{DOMAIN}-panel-css"
+PANEL_CSS_FILE = "heat-manager-panel.css"
+PANEL_CONFIG_URL = f"/api/{DOMAIN}-panel-config.js"
+PANEL_CONFIG_FILE = "heat-manager-panel-config.js"
 FRONTEND_DIR = "frontend"
 
 _STATIC_SESSION_KEY = f"{DOMAIN}_static_paths_registered"
@@ -111,6 +115,18 @@ async def async_register_static_paths(hass: HomeAssistant) -> None:
         static_paths.append(StaticPathConfig(CARDS_URL, cards_file, cache_headers=True))
     if os.path.exists(logo_file):
         static_paths.append(StaticPathConfig(LOGO_URL, logo_file, cache_headers=True))
+    panel_config_file = os.path.join(frontend_dir, PANEL_CONFIG_FILE)
+    if os.path.exists(panel_config_file):
+        # No cache headers: the panel imports this file by a fixed URL, so the
+        # browser must be able to revalidate it after an update.
+        static_paths.append(
+            StaticPathConfig(PANEL_CONFIG_URL, panel_config_file, cache_headers=False)
+        )
+    panel_css_file = os.path.join(frontend_dir, PANEL_CSS_FILE)
+    if os.path.exists(panel_css_file):
+        static_paths.append(
+            StaticPathConfig(PANEL_CSS_URL, panel_css_file, cache_headers=True)
+        )
 
     if static_paths:
         try:
