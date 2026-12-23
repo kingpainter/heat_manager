@@ -330,7 +330,7 @@ export const roomsTabMethods = {
         btn.disabled = false;
       });
     });
-  }
+  },
 
   _roomDetailRowHTML(room) {
     // v0.66.0: rebuilt into named sections (temperature / valve / indoor
@@ -562,7 +562,7 @@ export const roomsTabMethods = {
           ${groupingHTML}
         </div>
       </div>`;
-  }
+  },
 
   _loadExpandedRooms() {
     try {
@@ -572,13 +572,13 @@ export const roomsTabMethods = {
     } catch (_e) {
       return new Set();
     }
-  }
+  },
 
   _saveExpandedRooms() {
     try {
       sessionStorage.setItem("heat_manager_expanded_rooms", JSON.stringify([...this._expandedRooms]));
     } catch (_e) { /* storage unavailable — state just isn't remembered */ }
-  }
+  },
 
   // v0.67.1: expand/collapse without rebuilding — flip the class on the row.
   _setRoomExpanded(row, expanded) {
@@ -589,7 +589,7 @@ export const roomsTabMethods = {
     head?.setAttribute("aria-expanded", String(expanded));
     head?.setAttribute("title", this._t(expanded ? "rd.collapse" : "rd.show_details"));
     if (expanded) this._expandedRooms.add(name); else this._expandedRooms.delete(name);
-  }
+  },
 
   _updateFoldAllButton() {
     const btn = this.shadowRoot.querySelector("#rooms-fold-all");
@@ -598,7 +598,7 @@ export const roomsTabMethods = {
     const allOpen = rows.length > 0 && rows.every(r => r.classList.contains("expanded"));
     btn.textContent = this._t(allOpen ? "rd.collapse_all" : "rd.expand_all");
     btn.dataset.mode = allOpen ? "collapse" : "expand";
-  }
+  },
 
   // v0.66.0: Netatmo's own view of the room as plain translated rows — who
   // controls it ("Following schedule «Winter»", "Manual until 18:30"), whether it
