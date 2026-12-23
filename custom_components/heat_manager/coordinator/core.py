@@ -274,7 +274,9 @@ class HeatManagerCoordinator(CoordinatorPid):
             self._persist_override_snapshot()
         # broad-except-rationale: best-effort; must not block the engine shutdowns that follow
         except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Override/boost snapshot persist on shutdown failed: %s", err)
+            _LOGGER.warning(
+                "Override/boost snapshot persist on shutdown failed: %s", err
+            )
         try:
             self._persist_group_toggle_snapshot()
         # broad-except-rationale: best-effort; must not block the engine shutdowns that follow
