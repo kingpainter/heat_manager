@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.14] — 2026-12-23
+
+### Fixed
+
+- Panel: `heat-manager-panel-rooms.js` had no commas between the methods of `roomsTabMethods`, so the browser failed to load the panel (SyntaxError: Unexpected identifier '_roomDetailRowHTML'). Introduced in 0.74.12.
+
 ## [0.74.13] — 2026-12-23
 
 ### Changed
