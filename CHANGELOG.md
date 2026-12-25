@@ -9,6 +9,15 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.39] — 2026-12-25
+
+### Changed
+- House Voice hello now follows the same pattern as Indeklima and plant_seer (API 8.3 and 10.5):
+  - Heat Manager says hello at startup, directly in setup, not on the first coordinator tick.
+  - It listens to `sensor.house_voice_state` and says hello at once when the sensor becomes valid while Heat Manager is not registered (for example after a House Voice restart).
+  - A failed hello is not retried by the 60-second timer. The next try is at startup or on the next sensor change. While registered, the keep-alive hello still follows `interval`.
+  - The listener is removed when the entry is unloaded.
+
 ## [0.74.38] — 2026-12-25
 
 ### Added

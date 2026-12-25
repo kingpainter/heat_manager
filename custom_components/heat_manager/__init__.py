@@ -105,6 +105,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             translation_key="setup_failed",
         ) from err
 
+    # Say hello to House Voice now, and again when its sensor becomes ready (section 8.3, 10.5).
+    entry.async_on_unload(await coordinator.house_voice.async_start())
+
     # Raise ConfigEntryNotReady if no configured climate entity is reachable yet.
     # HA will retry setup automatically once entities become available.
     rooms = entry.data.get(CONF_ROOMS, [])

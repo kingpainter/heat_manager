@@ -17,9 +17,12 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from homeassistant.core import Event, EventStateChangedData, callback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from ..const import (
@@ -105,14 +108,50 @@ class HouseVoiceClient:
             value = DEFAULT_INTERVAL_SEC
         return min(max(value, MIN_INTERVAL_SEC), MAX_INTERVAL_SEC)
 
-    async def async_ensure_hello(self) -> None:
-        """Say hello when enabled and due, every `interval` seconds. Never raises."""
+    async def async_start(self) -> Callable[[], None]:
+        """Say hello now, and again whenever House Voice becomes ready. Returns the stop function.
+
+        Same pattern as Indeklima and plant_seer (API 8.3 and 10.5): hello on
+        startup, and hello again at once when sensor.house_voice_state changes
+        to a valid state while Heat Manager is not registered.
+        """
+        unsub = async_track_state_change_event(
+            self._coordinator.hass, [HV_STATE_ENTITY], self._on_state_changed
+        )
+        await self.async_ensure_hello(force=True)
+        return unsub
+
+    @callback
+    def _on_state_changed(self, event: Event[EventStateChangedData]) -> None:
+        """House Voice sensor changed: stop when it is not valid, say hello when it is and we are not registered."""
+        new_state = event.data.get("new_state")
+        if new_state is None or new_state.state in _BROKEN_STATES:
+            self._registered = False
+            return
+        if not self._registered:
+            self._coordinator.hass.async_create_task(
+                self.async_ensure_hello(force=True)
+            )
+
+    async def async_ensure_hello(self, force: bool = False) -> None:
+        """Say hello when enabled. Never raises.
+
+        Without force, a hello is sent only while registered and when `interval`
+        seconds have passed (keep-alive). A failed hello is not retried by the
+        timer: the next try is at startup or on the next sensor change.
+        """
         if not self.enabled:
             return
-        now = time.monotonic()
-        if self._last_hello is not None and now - self._last_hello < self._interval():
-            return
-        await self._async_hello(now)
+        if not force:
+            if not self._registered:
+                return
+            now = time.monotonic()
+            if (
+                self._last_hello is not None
+                and now - self._last_hello < self._interval()
+            ):
+                return
+        await self._async_hello(time.monotonic())
 
     async def _async_hello(self, now: float) -> bool:
         if not self._supports_contract():
