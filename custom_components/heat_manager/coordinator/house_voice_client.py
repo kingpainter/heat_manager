@@ -177,7 +177,7 @@ class HouseVoiceClient:
         )
 
     def _language(self) -> str:
-        lang = self._coordinator.notify_language
+        lang: str = self._coordinator.notify_language
         if len(lang) == 2 and lang.isascii() and lang.isalpha() and lang.islower():
             return lang
         return "en"

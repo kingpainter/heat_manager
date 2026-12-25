@@ -196,4 +196,6 @@ def interpret_response(response: Mapping[str, Any] | None) -> Outcome:
 
 def hello_accepted(response: Mapping[str, Any] | None) -> bool:
     """A hello counts only when answered with accepted: true (section 8.3)."""
-    return bool(response) and response.get("accepted") is True
+    if not response:
+        return False
+    return response.get("accepted") is True

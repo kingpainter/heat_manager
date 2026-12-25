@@ -536,7 +536,7 @@ class WindowEngine:
                 )
                 if self.coordinator.config.get(CONF_NOTIFY_WINDOW_WARNING_30, True):
                     key = f"notify.{kind}_still_open"
-                    params = {
+                    params: dict[str, Any] = {
                         "room": room_name,
                         "minutes": minutes_open,
                         "context": co2_label,

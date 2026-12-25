@@ -164,3 +164,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.32 | 2026-12-25 | Patch | Feat: House Voice speaker options for rooms and fallback |
 | 0.74.33 | 2026-12-25 | Patch | Feat: House Voice briefing packet, due check and result handling (not yet wired) |
 | 0.74.34 | 2026-12-25 | Patch | Feat: House Voice wired into presence and window notifications (dry run silent, mobile fallback) |
+| 0.74.35 | 2026-12-25 | Patch | Fix: mypy errors in House Voice briefing, client and window notification |

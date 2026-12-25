@@ -9,6 +9,14 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.35] — 2026-12-25
+
+### Fixed
+- mypy errors reported by CI: `hello_accepted` now returns False for an empty response before reading it; the speaker language in the House Voice client is typed as `str`; the notification 11 parameters in `window_engine` are typed as `dict[str, Any]`.
+- No change in behaviour.
+
+---
+
 ## [0.74.34] — 2026-12-25
 
 ### Added
