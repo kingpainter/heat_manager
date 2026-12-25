@@ -54,6 +54,7 @@ def _fake_engine(config: dict | None = None) -> MagicMock:
     auto-mocks harmlessly via MagicMock, since none of it is asserted on by
     these tests."""
     coord = MagicMock()
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
 
     # v0.64.0: window sources (contact sensors + opt-in Netatmo open_window)
     # are resolved by the coordinator — bind the real helpers.

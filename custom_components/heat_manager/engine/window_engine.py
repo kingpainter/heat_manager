@@ -535,14 +535,16 @@ class WindowEngine:
                     minutes=minutes_open,
                 )
                 if self.coordinator.config.get(CONF_NOTIFY_WINDOW_WARNING_30, True):
-                    await self._notify(
-                        self.coordinator.text(
-                            f"notify.{kind}_still_open",
-                            room=room_name,
-                            minutes=minutes_open,
-                            context=co2_label,
-                        )
-                    )
+                    key = f"notify.{kind}_still_open"
+                    params = {
+                        "room": room_name,
+                        "minutes": minutes_open,
+                        "context": co2_label,
+                    }
+                    if await self.coordinator.house_voice.async_wants_mobile_fallback(
+                        11, "warn", key, params, room_name=room_name
+                    ):
+                        await self._notify(self.coordinator.text(key, **params))
                 self._warning_sent[room_name] = True
 
     # ── CO₂ context helpers ───────────────────────────────────────────────────

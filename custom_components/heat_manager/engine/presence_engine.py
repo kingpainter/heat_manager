@@ -329,11 +329,14 @@ class PresenceEngine:
                 self._cancel_grace_timer()
             await self._set_all_away()
             self.coordinator.log_message("alarm_armed", "away", "alarm")
-            if self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):
-                await self._notify(
-                    title="Heat Manager",
-                    message=self.coordinator.text("notify.alarm_armed"),
-                )
+            if self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):  # noqa: SIM102 - voice follows the same presence toggle
+                if await self.coordinator.house_voice.async_wants_mobile_fallback(
+                    3, "ok", "notify.alarm_armed"
+                ):
+                    await self._notify(
+                        title="Heat Manager",
+                        message=self.coordinator.text("notify.alarm_armed"),
+                    )
 
         elif (
             (
@@ -351,11 +354,14 @@ class PresenceEngine:
             else:
                 self.coordinator.log_message("alarm_disarmed", "normal", "alarm")
                 await self._restore_all_schedule()
-                if self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):
-                    await self._notify(
-                        title="Heat Manager",
-                        message=self.coordinator.text("notify.alarm_disarmed"),
-                    )
+                if self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):  # noqa: SIM102 - voice follows the same presence toggle
+                    if await self.coordinator.house_voice.async_wants_mobile_fallback(
+                        4, "ok", "notify.alarm_disarmed"
+                    ):
+                        await self._notify(
+                            title="Heat Manager",
+                            message=self.coordinator.text("notify.alarm_disarmed"),
+                        )
 
     def _alarm_away_states(self) -> frozenset[str]:
         """v0.67.7: the alarm states that put the house in away (config
@@ -594,11 +600,14 @@ class PresenceEngine:
 
             if any_restored and notify:
                 self.coordinator.log_message("welcome_home", "normal", "presence")
-                if self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):
-                    await self._notify(
-                        title="Heat Manager",
-                        message=self.coordinator.text("notify.welcome_home"),
-                    )
+                if self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):  # noqa: SIM102 - voice follows the same presence toggle
+                    if await self.coordinator.house_voice.async_wants_mobile_fallback(
+                        5, "ok", "notify.welcome_home"
+                    ):
+                        await self._notify(
+                            title="Heat Manager",
+                            message=self.coordinator.text("notify.welcome_home"),
+                        )
 
     @guarded
     async def force_room_on(self, room_name: str) -> None:
@@ -650,36 +659,40 @@ class PresenceEngine:
                 "override",
                 room=room_name,
             )
-            await self._notify(
-                title="Heat Manager",
-                message=self.coordinator.text(
-                    "notify.forced_on_windows_open"
-                    if windows_open
-                    else "notify.forced_on",
-                    room=room_name,
-                ),
+            key = (
+                "notify.forced_on_windows_open" if windows_open else "notify.forced_on"
             )
+            if await self.coordinator.house_voice.async_wants_mobile_fallback(
+                6, "warn", key, {"room": room_name}, room_name=room_name
+            ):
+                await self._notify(
+                    title="Heat Manager",
+                    message=self.coordinator.text(key, room=room_name),
+                )
 
     # ── Notifications ─────────────────────────────────────────────────────────
 
     async def _notify_windows_blocking_heat(self) -> None:
         if not self.coordinator.config.get(CONF_NOTIFY_PRESENCE, True):
             return
-        await self._notify(
-            title="Heat Manager",
-            message=self.coordinator.text("notify.windows_block_heat"),
-            actions=[
-                {
-                    "action": ACTION_FORCE_HEATING_ON,
-                    "title": self.coordinator.text("notify.action_heat_anyway"),
-                },
-                {
-                    "action": ACTION_VIEW_WINDOWS,
-                    "title": self.coordinator.text("notify.action_show_windows"),
-                },
-                {"action": ACTION_DISMISS, "title": "OK"},
-            ],
-        )
+        if await self.coordinator.house_voice.async_wants_mobile_fallback(
+            7, "warn", "notify.windows_block_heat"
+        ):
+            await self._notify(
+                title="Heat Manager",
+                message=self.coordinator.text("notify.windows_block_heat"),
+                actions=[
+                    {
+                        "action": ACTION_FORCE_HEATING_ON,
+                        "title": self.coordinator.text("notify.action_heat_anyway"),
+                    },
+                    {
+                        "action": ACTION_VIEW_WINDOWS,
+                        "title": self.coordinator.text("notify.action_show_windows"),
+                    },
+                    {"action": ACTION_DISMISS, "title": "OK"},
+                ],
+            )
 
     async def _notify(
         self, title: str, message: str, actions: list[dict[str, str]] | None = None

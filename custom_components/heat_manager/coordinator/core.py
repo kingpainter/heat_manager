@@ -124,6 +124,8 @@ class HeatManagerCoordinator(CoordinatorPid):
         skipped rather than taking down the entire tick and marking all
         entities unavailable.
         """
+        # House Voice hello, every `interval` seconds (section 8.3). Never raises.
+        await self.house_voice.async_ensure_hello()
         self._refresh_outdoor_temperature()
 
         try:

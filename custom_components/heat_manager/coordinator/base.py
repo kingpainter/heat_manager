@@ -93,6 +93,7 @@ from ..engine.valve_protection_engine import ValveProtectionEngine
 from ..engine.window_engine import WindowEngine
 from ..frontend_translations import render
 from ..migrations import migrate_room_to_trvs
+from .house_voice_client import HouseVoiceClient
 from .status_engine import StatusEngine
 
 _LOGGER = logging.getLogger(__name__)
@@ -136,6 +137,7 @@ class CoordinatorBase(DataUpdateCoordinator[dict[str, Any]]):
         self.entry = entry
         # v0.74.29: status engine applies appear/clear rules to the active-issue list.
         self.status_engine = StatusEngine(started_at=time.monotonic())
+        self.house_voice = HouseVoiceClient(self)
         # v0.72.0: translated texts per language (frontend/translations,
         # loaded off the event loop by async_setup_entry()). "en" renders the
         # stored event log; the system language renders push notifications.

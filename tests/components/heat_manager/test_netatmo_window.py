@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -49,6 +49,7 @@ def test_open_as_state_maps_climate_attribute():
 
 def _coordinator(rooms, trvs, states=None):
     coord = MagicMock()
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coord.rooms = rooms
     coord.get_room_trvs = MagicMock(side_effect=lambda n: trvs.get(n, []))
     coord.get_trv_climate_entity = HeatManagerCoordinator.get_trv_climate_entity

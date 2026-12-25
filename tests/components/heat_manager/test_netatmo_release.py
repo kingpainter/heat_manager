@@ -21,6 +21,7 @@ _COORD_MOD = "custom_components.heat_manager.coordinator.base"
 
 def _coordinator(platform: str | None, setpoint_mode: str | None = "manual"):
     coord = MagicMock()
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coord.hass = MagicMock()
     coord.hass.services.async_call = AsyncMock()
     coord.hass.states.get = MagicMock(
@@ -96,6 +97,7 @@ async def test_release_unknown_owner_keeps_old_preset_call():
 @pytest.mark.asyncio
 async def test_restore_all_schedule_sends_home_preset_once():
     coord = MagicMock()
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coord.rooms = [{"room_name": "Kitchen"}, {"room_name": "Bath"}]
     coord.get_room_state = MagicMock(return_value="away")
     coord.get_room_trvs = MagicMock(

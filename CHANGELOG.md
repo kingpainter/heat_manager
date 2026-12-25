@@ -9,6 +9,24 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.34] — 2026-12-25
+
+### Added
+- `coordinator/house_voice_client.py` connects the House Voice briefing logic to Home Assistant. On each coordinator update it sends `register_integration`; the hello repeats at the interval House Voice returns (30–600 s, default 600 s).
+- When House Voice is enabled, notifications 3, 4, 5, 6, 7 and 11 are spoken through the chosen speaker. The other notifications stay mobile push.
+
+### Changed
+- Presence and window notifications ask the House Voice client before sending. When House Voice cannot deliver the briefing (not registered, no speaker, or nobody home), the existing mobile push is sent instead. No mobile push is sent during quiet hours. Repeats within the 900 s cooldown are not sent again.
+- Message keys and texts are unchanged. Only the delivery path changes.
+- Engine tests mock `house_voice.async_wants_mobile_fallback` so they keep the mobile path.
+
+### Notes
+- Not yet tested on a live Home Assistant instance.
+- In dry-run mode voice notifications are silent and do not fall back to mobile push.
+- Voice notifications follow the presence notification toggle, as before.
+
+---
+
 ## [0.74.33] — 2026-12-25
 
 ### Added

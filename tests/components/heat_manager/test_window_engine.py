@@ -21,6 +21,7 @@ from custom_components.heat_manager.migrations import migrate_room_to_trvs
 
 def _make_coordinator(rooms=None, someone_home=True, config=None):
     coordinator = MagicMock()
+    coordinator.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coordinator.text = english_text
     coordinator.hass = MagicMock()
     coordinator.hass.services.async_call = AsyncMock()

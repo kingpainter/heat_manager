@@ -10,7 +10,7 @@ Covers:
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 from _texts import english_text
 
@@ -23,6 +23,7 @@ from custom_components.heat_manager.const import (
 def _make_coordinator(rooms: list[dict]) -> MagicMock:
     """Return a coordinator mock with real get_room_co2_threshold bound."""
     coord = MagicMock()
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coord.rooms = rooms
     from custom_components.heat_manager.coordinator import HeatManagerCoordinator
 
@@ -118,6 +119,8 @@ def test_window_engine_co2_label_uses_per_room_threshold():
     from custom_components.heat_manager.engine.window_engine import WindowEngine
 
     coord = MagicMock()
+
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coord.rooms = []
     coord.config = {}
     coord.is_raining = MagicMock(return_value=False)
@@ -146,6 +149,8 @@ def test_window_engine_co2_label_no_room_uses_global_default():
     from custom_components.heat_manager.engine.window_engine import WindowEngine
 
     coord = MagicMock()
+
+    coord.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coord.rooms = []
     coord.config = {}
     coord.is_raining = MagicMock(return_value=False)

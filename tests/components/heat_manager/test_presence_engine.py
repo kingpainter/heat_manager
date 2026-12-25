@@ -26,6 +26,7 @@ def _make_coordinator(
     config=None,
 ):
     coordinator = MagicMock()
+    coordinator.house_voice.async_wants_mobile_fallback = AsyncMock(return_value=True)
     coordinator.hass = MagicMock()
     coordinator.hass.services.async_call = AsyncMock()
 
