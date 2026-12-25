@@ -25,7 +25,9 @@ BLOCKED_STATES = ("away", "quiet_hours")
 _UNREADABLE = ("unknown", "unavailable")
 
 
-def room_is_active(sensor_state: str | None, seconds_since_change: float | None) -> bool:
+def room_is_active(
+    sensor_state: str | None, seconds_since_change: float | None
+) -> bool:
     """True when the room counts as occupied.
 
     No sensor, a missing sensor, or an unknown/unavailable sensor all count as
@@ -46,7 +48,9 @@ def online_speakers(speakers: Iterable[Mapping[str, Any]]) -> list[Mapping[str, 
     return [
         speaker
         for speaker in speakers
-        if isinstance(speaker, Mapping) and speaker.get("online") is True and speaker.get("entity_id")
+        if isinstance(speaker, Mapping)
+        and speaker.get("online") is True
+        and speaker.get("entity_id")
     ]
 
 

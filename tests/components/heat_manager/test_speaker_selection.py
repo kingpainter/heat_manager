@@ -33,6 +33,7 @@ def _pick(**overrides) -> list[str]:
 
 # room_is_active
 
+
 def test_no_sensor_or_unreadable_sensor_is_active() -> None:
     assert room_is_active(None, None) is True
     assert room_is_active("unknown", None) is True
@@ -57,12 +58,14 @@ def test_sensor_off_without_change_time_is_inactive() -> None:
 
 # pick_briefing_speaker: blocked states
 
+
 def test_away_and_quiet_hours_speak_nothing() -> None:
     assert _pick(hv_state="away") == []
     assert _pick(hv_state="quiet_hours") == []
 
 
 # pick_briefing_speaker: override and area
+
 
 def test_online_override_wins_over_area() -> None:
     assert _pick(room_override=LIVING) == [LIVING]
@@ -88,7 +91,11 @@ def test_offline_area_match_is_not_chosen() -> None:
 
 
 def test_two_online_speakers_in_area_is_ambiguous_and_no_fallback() -> None:
-    speakers = [_sp(KITCHEN, "Køkken"), _sp("media_player.kitchen_2", "Køkken"), _sp(HUB, None)]
+    speakers = [
+        _sp(KITCHEN, "Køkken"),
+        _sp("media_player.kitchen_2", "Køkken"),
+        _sp(HUB, None),
+    ]
     assert _pick(speakers=speakers) == []
 
 
@@ -99,12 +106,17 @@ def test_ambiguous_room_with_valid_override_is_not_ambiguous() -> None:
 
 # pick_briefing_speaker: presence and fallback
 
+
 def test_inactive_room_uses_fallback_not_its_speaker() -> None:
     assert _pick(room_active=False) == [HUB]
 
 
 def test_inactive_room_with_ambiguous_speakers_still_uses_fallback() -> None:
-    speakers = [_sp(KITCHEN, "Køkken"), _sp("media_player.kitchen_2", "Køkken"), _sp(HUB, None)]
+    speakers = [
+        _sp(KITCHEN, "Køkken"),
+        _sp("media_player.kitchen_2", "Køkken"),
+        _sp(HUB, None),
+    ]
     assert _pick(room_active=False, speakers=speakers) == [HUB]
 
 
@@ -126,5 +138,9 @@ def test_no_fallback_configured_speaks_nothing() -> None:
 
 
 def test_malformed_speaker_entries_are_ignored() -> None:
-    speakers = ["not a dict", {"area": "Køkken", "online": True}, _sp(KITCHEN, "Køkken")]
+    speakers = [
+        "not a dict",
+        {"area": "Køkken", "online": True},
+        _sp(KITCHEN, "Køkken"),
+    ]
     assert _pick(speakers=speakers) == [KITCHEN]
