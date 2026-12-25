@@ -26,6 +26,13 @@ GRACE_SEC = 180.0
 _SEVERITY_RANK = {"critical": 0, "warning": 1, "info": 2}
 
 
+def _rank(severity: Any) -> int:
+    """Sort key: critical first, unknown severities last."""
+    if isinstance(severity, str):
+        return _SEVERITY_RANK.get(severity, 9)
+    return 9
+
+
 @dataclass
 class _Track:
     first_seen: float
@@ -76,7 +83,7 @@ class StatusEngine:
 
         # 3. Shown items, most severe first (stable within a severity).
         shown = [tr for tr in self._tracks.values() if tr.visible]
-        shown.sort(key=lambda t: _SEVERITY_RANK.get(t.item.get("severity"), 9))
+        shown.sort(key=lambda t: _rank(t.item.get("severity")))
         return [t.item for t in shown]
 
     def _may_show(self, item: dict[str, Any], tr: _Track, now: float) -> bool:

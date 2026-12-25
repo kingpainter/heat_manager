@@ -159,3 +159,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.27 | 2026-12-25 | Patch | Refactor: options flow moved to options_flow.py (phase 2 of config_flow split) |
 | 0.74.28 | 2026-12-25 | Minor | Status engine: appear/clear hysteresis, TTL and restart grace (not yet wired) |
 | 0.74.29 | 2026-12-25 | Minor | Status engine connected to the active-issue list in the payload |
+| 0.74.30 | 2026-12-25 | Patch | Fix: mypy error in status engine severity lookup |

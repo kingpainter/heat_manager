@@ -9,6 +9,11 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.30] — 2026-12-25
+
+### Fixed
+- mypy error in `coordinator/status_engine.py`: the severity lookup received a value typed `Any | None`. A small helper now checks the type before the lookup. Unknown or missing severities sort last. No behaviour change for valid severities.
+
 ## [0.74.29] — 2026-12-25
 
 ### Changed
