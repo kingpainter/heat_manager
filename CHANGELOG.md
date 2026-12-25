@@ -9,6 +9,15 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.28] — 2026-12-25
+
+### Added
+- Status engine (`coordinator/status_engine.py`): a pure filter for the active-issue list. A warning or info must be reported for 30 s before it shows, stays for 60 s after it stops being reported, is dropped after 300 s without a report, and only critical items show during the first 180 s after start-up. Critical items show at once.
+- Unit tests in `tests/components/heat_manager/test_status_engine.py`.
+
+### Notes
+- Not connected to the payload yet. The next step wires it into `websocket_payload.py`.
+
 ## [0.74.27] — 2026-12-25
 
 ### Changed
