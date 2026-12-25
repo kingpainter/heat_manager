@@ -359,7 +359,7 @@ export const roomsTabMethods = {
     const overrideInfo = this._overrideInfoText(room);
     const unavailableList = room.unavailable_entities ?? [];
     const unavailableHTML = unavailableList.length
-      ? `<div class="rd-warn" title="${esc(unavailableList.join(", "))}">${this._t(unavailableList.length > 1 ? "rd.unavailable_many" : "rd.unavailable_one", { count: unavailableList.length, list: esc(unavailableList.join(", ")) })}</div>`
+      ? `<div class="rd-warn" title="${esc(unavailableList.join(", "))}">${iconifyText(this._t(unavailableList.length > 1 ? "rd.unavailable_many" : "rd.unavailable_one", { count: unavailableList.length, list: esc(unavailableList.join(", ")) }))}</div>`
       : "";
 
     // Small building blocks.
@@ -638,7 +638,7 @@ export const roomsTabMethods = {
       if (diverges) {
         const refVal = Math.round(ref * 10) / 10;
         const key = room.trv_setpoint != null ? "rd.netatmo_diverge_sent" : "rd.netatmo_diverge_wants";
-        html += `<div class="rd-note">${this._t(key, { cloud, ref: refVal })}</div>`;
+        html += `<div class="rd-note">${iconifyText(this._t(key, { cloud, ref: refVal }))}</div>`;
       }
     }
     return html;

@@ -153,3 +153,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.21 | 2026-12-25 | Patch | Icons: emoji-to-MDI map module; smart line uses MDI (step 1 of 3) |
 | 0.74.22 | 2026-12-25 | Patch | Icons: MDI step 2 (panel, rooms, controller, smart line, config, card) |
 | 0.74.23 | 2026-12-25 | Patch | Icons: MDI step 3, all remaining symbols in panel, card and smart line |
+| 0.74.24 | 2026-12-25 | Patch | Icons: missing MDI mappings (battery, snail, party); UI warnings as MDI; push text without emoji |

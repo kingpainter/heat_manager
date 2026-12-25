@@ -321,7 +321,7 @@ export const smartLineMethods = {
         ${i.snoozed
           ? `<span class="sl-row-meta">${this._t("sl.hidden_until", { time: this._hhmm(i.snoozed_until) ?? "" })}</span><button class="sl-btn small" data-sl-act="unsnooze" data-sl-id="${this._esc(i.id)}">${this._t("sl.show")}</button>`
           : (i.severity === "warning" && i.id ? `<button class="sl-btn small" data-sl-act="snooze" data-sl-id="${this._esc(i.id)}">${this._t("sl.hide_1h")}</button>` : "")}
-      </div>`).join("") : `<div class="sl-empty">${this._t("sl.no_warnings")}</div>`}</div>`);
+      </div>`).join("") : `<div class="sl-empty">${iconifyText(this._t("sl.no_warnings"))}</div>`}</div>`);
 
     const infoItems = this._activeIssues().filter(i => i.severity === "info");
     if (infoItems.length) {

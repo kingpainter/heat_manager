@@ -60,6 +60,9 @@ export const ICON_MAP = {
   "😴": "mdi:sleep",
   "🏃": "mdi:run",
   "🫧": "mdi:water-alert",
+  "🪫": "mdi:battery-alert",
+  "🐌": "mdi:snail",
+  "🎉": "mdi:party-popper",
 };
 
 const _escape = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

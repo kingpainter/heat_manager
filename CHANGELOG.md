@@ -9,6 +9,16 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.24] — 2026-12-25
+
+### Fixed
+- Two icon keys sent by the backend, battery low (🪫) and snail (🐌), had no MDI mapping and showed as raw emoji. Both are mapped now, along with 🎉.
+
+### Changed
+- Warning and status texts in the panel, rooms, smart line and card (away temperature warning, Netatmo deviation notes, unavailable devices, no-warnings text, Netatmo row labels) render their ⚠ and 🎉 as MDI icons.
+- Window-engine push text: the rain and wind context no longer contains emoji, in both da and en.
+- Restart Home Assistant so the push text change takes effect, and hard-refresh the browser for the frontend.
+
 ## [0.74.23] — 2026-12-25
 
 ### Changed

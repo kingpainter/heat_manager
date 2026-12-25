@@ -1915,7 +1915,7 @@ class HeatManagerCard extends HTMLElement {
       ? sections.map(([title, rows]) => `
         <div class="sheet-section">
           <div class="sheet-section-title">${_hmEsc(title)}</div>
-          ${rows.map(([k, v]) => `<div class="sheet-row"><span class="sheet-row-k">${_hmEsc(k)}</span><span class="sheet-row-v">${iconifyText(_hmEsc(v))}</span></div>`).join("")}
+          ${rows.map(([k, v]) => `<div class="sheet-row"><span class="sheet-row-k">${iconifyText(_hmEsc(k))}</span><span class="sheet-row-v">${iconifyText(_hmEsc(v))}</span></div>`).join("")}
         </div>`).join("")
       : `<div class="sheet-section"><div class="sheet-empty">${_hmT("sheet.no_data")}</div></div>`;
 

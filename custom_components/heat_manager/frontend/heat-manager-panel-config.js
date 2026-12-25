@@ -87,7 +87,7 @@ export const configTabMethods = {
           <span class="cfg-save-ok" id="cfg-netatmo-away-ok">${iconHTML("✔")}</span>
         </div>
         <div class="cfg-edit-desc">${this._t("away.desc", { schedule: sched })}</div>
-        ${low ? `<div class="cfg-edit-desc" style="color:var(--amber)">${this._t("away.too_low", { away: a.value, min: minRoomTemp })}</div>` : ""}
+        ${low ? `<div class="cfg-edit-desc" style="color:var(--amber)">${iconifyText(this._t("away.too_low", { away: a.value, min: minRoomTemp }))}</div>` : ""}
       </div>`;
   },
   // v0.33.0 (point 4 — tooltips): a small "i" mark that shows a short
