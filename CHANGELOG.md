@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.17] — 2026-12-25
+
+### Changed
+
+- Panel: event wiring (`_attachEvents`, the click, change and keyboard handlers for the whole panel) moved from `heat-manager-panel.js` to `heat-manager-panel-events.js`, served at `/api/heat_manager-panel-events.js`. The lifecycle (constructor, connectedCallback, `hass`, `_load`, `_patchAll`, `_render`) stays in the panel class. No functional change.
+
 ## [0.74.16] — 2026-12-23
 
 ### Changed
