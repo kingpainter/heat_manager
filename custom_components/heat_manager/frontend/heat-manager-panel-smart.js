@@ -1,3 +1,5 @@
+import { iconHTML } from "/api/heat_manager-icons.js";
+
 // Heat Manager — smart line for heat-manager-panel.js.
 //
 // The status line under the header: messages, detail fold-out, event list,
@@ -275,7 +277,7 @@ export const smartLineMethods = {
     box.className = `sl tone-${m.tone}${this._slOpen ? " open" : ""}${ack ? " ack" : ""}${attnLevel === "critical" || attnLevel === "warning" ? ` attn-${attnLevel}` : ""}`;
     const main = box.querySelector(".sl-main");
     main.setAttribute("aria-expanded", String(!!this._slOpen));
-    const tile = `<div class="sl-tile">${m.ring != null ? this._slRingSVG(m.ring, m.tone) : ""}<span class="sl-icon">${this._esc(m.icon)}</span></div>`;
+    const tile = `<div class="sl-tile">${m.ring != null ? this._slRingSVG(m.ring, m.tone) : ""}<span class="sl-icon">${iconHTML(m.icon)}</span></div>`;
     const subs = m.subs?.length ? `<div class="sl-sub">${m.subs.map(s => `<span>${this._esc(s)}</span>`).join("")}</div>` : "";
     const actions = (m.actions ?? []).map(a =>
       `<button class="sl-btn act-${a.act}" data-sl-act="${a.act}"${a.id ? ` data-sl-id="${this._esc(a.id)}"` : ""}>${this._esc(a.label)}</button>`).join("");
@@ -314,7 +316,7 @@ export const smartLineMethods = {
     const issues = this._activeIssues().filter(i => i.severity !== "info");
     sections.push(`<div class="sl-sec"><div class="sl-sec-title">${this._t("sl.sec_warnings")}</div>${issues.length ? issues.map(i => `
       <div class="sl-row sev-${i.severity}${i.snoozed ? " snoozed" : ""}">
-        <span class="sl-row-icon">${this._esc(i.icon ?? "!")}</span>
+        <span class="sl-row-icon">${iconHTML(i.icon ?? "!")}</span>
         <span class="sl-row-text">${this._esc(this._issueText(i))}</span>
         ${i.snoozed
           ? `<span class="sl-row-meta">${this._t("sl.hidden_until", { time: this._hhmm(i.snoozed_until) ?? "" })}</span><button class="sl-btn small" data-sl-act="unsnooze" data-sl-id="${this._esc(i.id)}">${this._t("sl.show")}</button>`
@@ -325,7 +327,7 @@ export const smartLineMethods = {
     if (infoItems.length) {
       sections.push(`<div class="sl-sec"><div class="sl-sec-title">${this._t("sl.sec_info")}</div>${infoItems.map(i => `
       <div class="sl-row sev-info">
-        <span class="sl-row-icon">${this._esc(i.icon ?? "i")}</span>
+        <span class="sl-row-icon">${iconHTML(i.icon ?? "i")}</span>
         <span class="sl-row-text">${this._esc(this._issueText(i))}</span>
       </div>`).join("")}</div>`);
     }

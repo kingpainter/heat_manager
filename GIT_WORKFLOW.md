@@ -150,3 +150,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.18 | 2026-12-25 | Patch | Smart line: attention badge and edge, info section in detail |
 | 0.74.19 | 2026-12-25 | Patch | History: repeated events merge into one line with a count |
 | 0.74.20 | 2026-12-25 | Patch | Smart line: neutral when ok, colour only for things to check |
+| 0.74.21 | 2026-12-25 | Patch | Icons: emoji-to-MDI map module; smart line uses MDI (step 1 of 3) |

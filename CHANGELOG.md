@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.21] — 2026-12-25
+
+### Changed
+
+- Icons: new module `frontend/heat-manager-icons.js` maps the emoji used in the panel and card to Material Design Icons (`iconHTML()`), served at `/api/heat_manager-icons.js`. The smart line uses it for its main icon and row icons. Other emoji in the panel and card are not yet changed.
+
 ## [0.74.20] — 2026-12-25
 
 ### Changed
