@@ -1,4 +1,4 @@
-import { iconHTML } from "/api/heat_manager-icons.js";
+import { iconHTML, iconifyText } from "/api/heat_manager-icons.js";
 
 // Heat Manager — smart line for heat-manager-panel.js.
 //
@@ -278,7 +278,7 @@ export const smartLineMethods = {
     const main = box.querySelector(".sl-main");
     main.setAttribute("aria-expanded", String(!!this._slOpen));
     const tile = `<div class="sl-tile">${m.ring != null ? this._slRingSVG(m.ring, m.tone) : ""}<span class="sl-icon">${iconHTML(m.icon)}</span></div>`;
-    const subs = m.subs?.length ? `<div class="sl-sub">${m.subs.map(s => `<span>${this._esc(s)}</span>`).join("")}</div>` : "";
+    const subs = m.subs?.length ? `<div class="sl-sub">${m.subs.map(s => `<span>${iconifyText(this._esc(s))}</span>`).join("")}</div>` : "";
     const actions = (m.actions ?? []).map(a =>
       `<button class="sl-btn act-${a.act}" data-sl-act="${a.act}"${a.id ? ` data-sl-id="${this._esc(a.id)}"` : ""}>${this._esc(a.label)}</button>`).join("");
     const dots = pool.length > 1
@@ -307,7 +307,7 @@ export const smartLineMethods = {
     if (manual.length) {
       sections.push(`<div class="sl-sec"><div class="sl-sec-title">${this._t("sl.sec_control")}</div>${manual.map(r => {
         const since = this._hhmm(r.override_since), until = this._hhmm(r.override_expires_at);
-        return `<div class="sl-row"><span class="sl-row-icon">${this._overrideSourceIcon(r.override_source)}</span>
+        return `<div class="sl-row"><span class="sl-row-icon">${iconHTML(this._overrideSourceIcon(r.override_source))}</span>
           <span class="sl-row-text">${this._esc(r.name)} · ${this._esc((this._overrideSourceName(r.override_source) ?? this._t("why.manual_change")).toLowerCase())}</span>
           <span class="sl-row-meta">${since ? this._t("sl.since", { time: since }) : ""}${until ? this._t("sl.auto_at", { time: until }) : this._t("sl.no_expiry_short")}</span></div>`;
       }).join("")}</div>`);

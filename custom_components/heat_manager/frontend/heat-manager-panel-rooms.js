@@ -1,3 +1,4 @@
+import { iconHTML, iconifyText } from "/api/heat_manager-icons.js";
 // Heat Manager — rooms tab for heat-manager-panel.js.
 //
 // Room detail rows, the Netatmo block, expand/collapse state and room-card
@@ -81,7 +82,7 @@ export const roomsTabMethods = {
             temperature: temp,
             duration_min: duration,
           });
-          btn.textContent = "✓ " + this._t("rooms.sent");
+          btn.innerHTML = iconHTML("✓") + " " + this._esc(this._t("rooms.sent"));
           setTimeout(() => { btn.textContent = this._t("rooms.set"); btn.classList.remove("sending"); }, 2000);
         } catch (e) {
           btn.textContent = this._t("rooms.error") + " ✗";
@@ -97,7 +98,7 @@ export const roomsTabMethods = {
       btn.addEventListener("click", async () => {
         const roomName = btn.dataset.room;
         if (!roomName) return;
-        btn.textContent = "↺ ...";
+        btn.innerHTML = iconHTML("↺") + " ...";
         try {
           await this._hass.callWS({
             type: "heat_manager/set_room_temp",
@@ -105,13 +106,13 @@ export const roomsTabMethods = {
             temperature: null,   // null = restore schedule
             duration_min: 0,
           });
-          btn.textContent = "↺ " + this._t("ctrl.ok");
+          btn.innerHTML = iconHTML("↺") + " " + this._esc(this._t("ctrl.ok"));
         } catch (e) {
-          btn.textContent = "↺ " + this._t("rooms.error");
+          btn.innerHTML = iconHTML("↺") + " " + this._esc(this._t("rooms.error"));
           this._showToast(this._t("rooms.reset_failed", { room: roomName }), "error"); // v0.3.9
           console.error("[HeatManager] reset_room_temp failed:", e);
         }
-        setTimeout(() => { btn.textContent = "↺ " + this._t("rooms.back_to_auto"); }, 1500);
+        setTimeout(() => { btn.innerHTML = iconHTML("↺") + " " + this._esc(this._t("rooms.back_to_auto")); }, 1500);
       });
     });
 
@@ -123,18 +124,18 @@ export const roomsTabMethods = {
       btn.addEventListener("click", async () => {
         const roomName = btn.dataset.room;
         if (!roomName) return;
-        btn.textContent = "⚡ ...";
+        btn.innerHTML = iconHTML("⚡") + " ...";
         try {
           await this._hass.callService("heat_manager", "force_room_on", {
             room_name: roomName,
           });
-          btn.textContent = "⚡ " + this._t("ctrl.ok");
+          btn.innerHTML = iconHTML("⚡") + " " + this._esc(this._t("ctrl.ok"));
         } catch (e) {
-          btn.textContent = "⚡ " + this._t("rooms.error");
+          btn.innerHTML = iconHTML("⚡") + " " + this._esc(this._t("rooms.error"));
           this._showToast(this._t("rooms.force_failed", { room: roomName }), "error");
           console.error("[HeatManager] force_room_on failed:", e);
         }
-        setTimeout(() => { btn.textContent = "⚡ " + this._t("rooms.force_on"); }, 1500);
+        setTimeout(() => { btn.innerHTML = iconHTML("⚡") + " " + this._esc(this._t("rooms.force_on")); }, 1500);
       });
     });
 
@@ -193,7 +194,7 @@ export const roomsTabMethods = {
         const rooms = (this._data?.rooms ?? []).filter(r => r.climate_entity);
         if (!rooms.length) return;
         globalResetBtn.classList.add("sending");
-        globalResetBtn.textContent = "↺ ...";
+        globalResetBtn.innerHTML = iconHTML("↺") + " ...";
         let ok = 0;
         const failed = [];
         for (const room of rooms) {
@@ -211,7 +212,7 @@ export const roomsTabMethods = {
           }
         }
         globalResetBtn.classList.remove("sending");
-        globalResetBtn.textContent = "↺ " + this._t("rooms.all_back_to_auto");
+        globalResetBtn.innerHTML = iconHTML("↺") + " " + this._esc(this._t("rooms.all_back_to_auto"));
         if (failed.length) {
           this._showToast(this._t("rooms.reset_all_partial", { ok, total: rooms.length, failed: failed.join(", ") }), "error");
         } else {
@@ -350,7 +351,7 @@ export const roomsTabMethods = {
       ? this._trvBadgeHTML(room.trv_type, room.netatmo_backend)
       : `<span class="rd-badge-sensor">${this._t("rd.sensors_only")}</span>`;
     const boostBadge = room.boost_active
-      ? `<span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(168,85,247,0.15);color:#c084fc;margin-left:4px">⚡ BOOST</span>`
+      ? `<span style="font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(168,85,247,0.15);color:#c084fc;margin-left:4px">${iconHTML("⚡")} BOOST</span>`
       : "";
     const stateBadge = hasTrv
       ? `<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:${color}22;color:${color}">${this._stateLabel(state, room.override_source)}</span>`
@@ -479,7 +480,7 @@ export const roomsTabMethods = {
           <button class="room-manual-reset" data-room="${roomName}"
             title="${this._t("rd.reset_title")}">↺ ${this._t("rooms.back_to_auto")}</button>
           <button class="room-manual-force" data-room="${roomName}"
-            title="${this._t("rd.force_title")}">⚡ ${this._t("rooms.force_on")}</button>
+            title="${this._t("rd.force_title")}">${iconHTML("⚡")} ${this._t("rooms.force_on")}</button>
         </div>
       </div>` : "";
 
@@ -494,7 +495,7 @@ export const roomsTabMethods = {
       <div class="room-grouping" data-room="${roomName}">
         <div class="rd-sec" style="margin-top:0">${this._t("rd.sec_valve_group")}</div>
         <div class="room-group-row">
-          <span class="room-group-lbl">🔗 ${this._t("rd.valves", { count: trvCount })}</span>
+          <span class="room-group-lbl">${iconHTML("🔗")} ${this._t("rd.valves", { count: trvCount })}</span>
           <button class="toggle-btn room-group-toggle${groupEnabled ? " active" : ""}"
             data-action="toggle-room-group" data-room="${roomName}">
             ${this._t(groupEnabled ? "rd.grouped" : "rd.released")}
@@ -548,7 +549,7 @@ export const roomsTabMethods = {
             ${stateBadge}
           </div>
           <div class="rd-summary">${summaryParts.join('<span class="rd-dot">·</span>')}</div>
-          ${overrideInfo ? `<div class="room-override-info">${esc(overrideInfo)}</div>` : ""}
+          ${overrideInfo ? `<div class="room-override-info">${iconifyText(esc(overrideInfo))}</div>` : ""}
           ${unavailableHTML}
           <div class="rd-body">
             ${tempHTML}

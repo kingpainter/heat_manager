@@ -1,3 +1,4 @@
+import { iconHTML, iconifyText } from "/api/heat_manager-icons.js";
 // Heat Manager — configuration tab for heat-manager-panel.js.
 //
 // Methods are mixed into HeatManagerPanel.prototype by the panel module
@@ -408,7 +409,7 @@ export const configTabMethods = {
           <!-- Left: push notifications -->
           <div style="padding:14px 16px 16px;${d.house_voice_enabled ? 'border-right:1px solid var(--div)' : ''}">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-              <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">📱</div>
+              <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${iconHTML("📱")}</div>
               <div>
                 <div style="font-size:13px;font-weight:600;color:var(--text)">${this._t("cfg.push.title")}</div>
                 <div style="font-size:11px;color:var(--sub);margin-top:1px">${d.notify_service ? `<span style="color:#10b981">● ${this._t("common.configured")}</span>` : `<span style="color:var(--sub)">● ${this._t("common.not_set")}</span>`}</div>
@@ -440,7 +441,7 @@ export const configTabMethods = {
           ${d.house_voice_enabled ? `
           <div style="padding:14px 16px 16px">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-              <div style="width:30px;height:30px;background:linear-gradient(135deg,#14b8a6,#34d399);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">🔊</div>
+              <div style="width:30px;height:30px;background:linear-gradient(135deg,#14b8a6,#34d399);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${iconHTML("🔊")}</div>
               <div>
                 <div style="font-size:13px;font-weight:600;color:var(--text)">House Voice</div>
                 <div style="font-size:11px;margin-top:1px"><span style="color:#14b8a6">● ${this._t("common.active")}</span></div>
@@ -450,10 +451,10 @@ export const configTabMethods = {
               ${this._t("cfg.voice.desc")}
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
-              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">⏸ ${this._t("cfg.voice.pause")}</span>
-              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">⏹ ${this._t("cfg.voice.off")}</span>
-              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">☀ ${this._t("cfg.voice.summer")}</span>
-              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">❄ ${this._t("cfg.voice.winter")}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">${iconHTML("⏸")} ${this._t("cfg.voice.pause")}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">${iconHTML("⏹")} ${this._t("cfg.voice.off")}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">${iconHTML("☀")} ${this._t("cfg.voice.summer")}</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:rgba(20,184,166,0.1);color:#14b8a6;border:1px solid rgba(20,184,166,0.2)">${iconHTML("❄")} ${this._t("cfg.voice.winter")}</span>
             </div>
           </div>` : ''}
 
@@ -470,15 +471,15 @@ export const configTabMethods = {
           // configure these via the config-flow wizard (reconfigure flow),
           // not from this panel.
           const extras = [];
-          if (r.calibration_entity) extras.push("🎚 " + this._t("cfg.rooms.calibration"));
-          if (r.sync_mode && r.sync_mode !== "disabled") extras.push("🔄 " + this._t("cfg.rooms.sync", { mode: this._syncModeLabel(r.sync_mode) }));
-          if (r.schedule_entity) extras.push("🗓 " + this._t("room_card.schedule"));
+          if (r.calibration_entity) extras.push(`${iconHTML("🎚")} ${this._esc(this._t("cfg.rooms.calibration"))}`);
+          if (r.sync_mode && r.sync_mode !== "disabled") extras.push(`${iconHTML("🔄")} ${this._esc(this._t("cfg.rooms.sync", { mode: this._syncModeLabel(r.sync_mode) }))}`);
+          if (r.schedule_entity) extras.push(`${iconHTML("🗓")} ${this._esc(this._t("room_card.schedule"))}`);
           return `<div class="cfg-row">
             <span class="cfg-k">${this._esc(r.name)}</span>
             <span class="cfg-v" style="color:${this._stateColor(r.state ?? "normal")}">${this._esc(r.climate_entity ?? "–")}</span>
           </div>` + (extras.length ? `<div class="cfg-row" style="padding-top:0">
             <span class="cfg-k"></span>
-            <span class="cfg-v" style="font-size:11px;font-weight:400;color:var(--sub)">${this._esc(extras.join(" · "))}</span>
+            <span class="cfg-v" style="font-size:11px;font-weight:400;color:var(--sub)">${extras.join(" · ")}</span>
           </div>` : "");
         }).join("") || `<div class="empty">${this._t("cfg.rooms.none")}</div>`}
         <div class="section-box-footer">${this._t("cfg.sec.rooms_summary.footer")}</div>

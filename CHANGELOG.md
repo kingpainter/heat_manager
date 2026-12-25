@@ -9,6 +9,14 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.22] — 2026-12-25
+
+### Changed
+- Icons, step 2 of 3: the remaining emoji in the panel, rooms, controller, smart line, config and Lovelace card now render through the MDI map (`iconHTML` / `iconifyText`).
+- Text labels that carried an icon (boost, blocking, room valve badges, toasts, refresh and save buttons) are set with innerHTML, so icons survive restore.
+- Arrows and check marks stay plain text on purpose.
+- Frontend only. No restart needed; hard-refresh the browser after install.
+
 ## [0.74.21] — 2026-12-25
 
 ### Changed

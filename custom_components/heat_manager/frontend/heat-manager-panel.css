@@ -536,6 +536,7 @@
 .sl-ring-fill { stroke: var(--sl); transition: stroke-dashoffset .6s ease; }
 .sl-icon { position: relative; line-height: 1; }
 .sl-icon ha-icon, .sl-row-icon ha-icon { --mdc-icon-size: 20px; display: inline-block; vertical-align: middle; }
+ha-icon { --mdc-icon-size: 1.1em; display: inline-block; vertical-align: -0.2em; }
 .sl-body { flex: 1 1 auto; min-width: 0; animation: sl-in .35s ease; }
 @keyframes sl-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 .sl-title {

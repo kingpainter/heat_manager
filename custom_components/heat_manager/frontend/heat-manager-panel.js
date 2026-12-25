@@ -2,6 +2,7 @@ import { configTabMethods } from "/api/heat_manager-panel-config.js";
 import { roomsTabMethods } from "/api/heat_manager-panel-rooms.js";
 import { controllerMethods } from "/api/heat_manager-panel-controller.js";
 import { smartLineMethods } from "/api/heat_manager-panel-smart.js";
+import { iconHTML, iconifyText } from "/api/heat_manager-icons.js";
 import { eventsMethods } from "/api/heat_manager-panel-events.js";
 
 // Heat Manager — sidebar panel (custom element "heat-manager-panel").
@@ -187,7 +188,7 @@ class HeatManagerPanel extends HTMLElement {
       });
     }
     if (!root.querySelector(".panel")) {
-      this._srAppendHTML(`<div class="panel"><div class="loading-wrap"><div class="loading-icon">🔥</div><div class="loading-text">${this._i18n ? this._t("common.loading") : "Heat Manager…"}</div></div></div>`);
+      this._srAppendHTML(`<div class="panel"><div class="loading-wrap"><div class="loading-icon">${iconHTML("🔥")}</div><div class="loading-text">${this._i18n ? this._t("common.loading") : "Heat Manager…"}</div></div></div>`);
     }
     if (this._data) this._scheduleRender();
     // 2026-09-07 audit fix (4.1, UI/UX-1): poll at the same cadence as the
@@ -238,7 +239,7 @@ class HeatManagerPanel extends HTMLElement {
     const toast = document.createElement("div");
     toast.className = `toast toast-${kind}`;
     toast.innerHTML = `
-      <span class="toast-icon">${kind === "error" ? "⚠️" : "✅"}</span>
+      <span class="toast-icon">${iconHTML(kind === "error" ? "⚠️" : "✅")}</span>
       <span class="toast-msg">${this._esc(message)}</span>
       <button class="toast-close" aria-label="${this._t("common.close_message")}">✕</button>`;
     const remove = () => {
@@ -561,7 +562,7 @@ class HeatManagerPanel extends HTMLElement {
       const info = card.querySelector(".room-override-info");
       if (info) {
         const txt = this._overrideInfoText(room);
-        info.textContent = txt;
+        info.innerHTML = iconifyText(this._esc(txt));
         info.hidden = !txt;
       }
 
@@ -585,19 +586,19 @@ class HeatManagerPanel extends HTMLElement {
       let vb = card.querySelector(".room-valve-badge");
       if (valve != null) {
         const newCls = "room-valve-badge" + (isHeating ? " room-valve-heating" : "");
-        const newTxt = (isHeating ? "🔥" : "❄") + " " + valve + "%";
+        const newTxt = iconHTML(isHeating ? "🔥" : "❄") + " " + valve + "%";
         if (!vb) {
           const el = document.createElement("div");
-          el.className = newCls; el.textContent = newTxt;
+          el.className = newCls; el.innerHTML = newTxt;
           card.appendChild(el);
-        } else { vb.className = newCls; vb.textContent = newTxt; }
+        } else { vb.className = newCls; vb.innerHTML = newTxt; }
       } else if (vb) { vb.remove(); }
 
       // Update boost badge
       const bb = card.querySelector(".room-boost-badge");
       if (room.boost_active && !bb) {
         const el = document.createElement("div");
-        el.className = "room-boost-badge"; el.textContent = "⚡ Boost";
+        el.className = "room-boost-badge"; el.innerHTML = iconHTML("⚡") + " Boost";
         card.querySelector(".room-card-header")?.querySelector("div:last-child")?.prepend(el);
       } else if (!room.boost_active && bb) { bb.remove(); }
 
@@ -606,14 +607,14 @@ class HeatManagerPanel extends HTMLElement {
       let blk = card.querySelector(".room-blocking-badge");
       if (extraBlocking.length) {
         const title = extraBlocking.map(s => this._blockingLabel(s)).join(", ");
-        const txt   = "⛔ " + this._blockingLabel(extraBlocking[0]) + (extraBlocking.length > 1 ? ` +${extraBlocking.length - 1}` : "");
+        const txt   = iconHTML("⛔") + " " + this._esc(this._blockingLabel(extraBlocking[0]) + (extraBlocking.length > 1 ? ` +${extraBlocking.length - 1}` : ""));
         if (!blk) {
           blk = document.createElement("div");
           blk.className = "room-blocking-badge";
           card.appendChild(blk);
         }
         blk.title = title;
-        blk.textContent = txt;
+        blk.innerHTML = txt;
       } else if (blk) { blk.remove(); }
 
       // 2026-09-07 audit fix (5.2): "window physically open, still inside
@@ -624,7 +625,7 @@ class HeatManagerPanel extends HTMLElement {
           wpb = document.createElement("div");
           wpb.className = "room-window-pending-badge";
           wpb.title = this._t("room_card.window_pending_title");
-          wpb.textContent = "🪟 " + this._t("room_card.window_pending");
+          wpb.innerHTML = iconHTML("🪟") + " " + this._esc(this._t("room_card.window_pending"));
           card.appendChild(wpb);
         }
       } else if (wpb) { wpb.remove(); }
@@ -640,7 +641,7 @@ class HeatManagerPanel extends HTMLElement {
           chips.className = "room-extra-chips";
           card.querySelector(".room-state-bar")?.insertAdjacentElement("afterend", chips);
         }
-        chips.innerHTML = `${humidityStr ? `<span>💧 ${humidityStr}</span>` : ""}${co2Str ? `<span>🫧 ${co2Str}</span>` : ""}${luxStr ? `<span>☀️ ${luxStr}</span>` : ""}`;
+        chips.innerHTML = `${humidityStr ? `<span>${iconHTML("💧")} ${humidityStr}</span>` : ""}${co2Str ? `<span>${iconHTML("🫧")} ${co2Str}</span>` : ""}${luxStr ? `<span>${iconHTML("☀")} ${luxStr}</span>` : ""}`;
       } else if (chips) { chips.remove(); }
 
       // 2026-09-07 audit fix (5.3): mold-risk badge.
@@ -650,7 +651,7 @@ class HeatManagerPanel extends HTMLElement {
           moldBadge = document.createElement("div");
           moldBadge.className = "room-mold-badge";
           moldBadge.title = this._t("room_card.mold_title");
-          moldBadge.textContent = "⚠️ " + this._t("room_card.mold");
+          moldBadge.innerHTML = iconHTML("⚠️") + " " + this._esc(this._t("room_card.mold"));
           card.appendChild(moldBadge);
         }
       } else if (moldBadge) { moldBadge.remove(); }
@@ -666,19 +667,19 @@ class HeatManagerPanel extends HTMLElement {
           card.appendChild(healthBadge);
         }
         healthBadge.style.color = healthColor;
-        healthBadge.textContent = `🩺 ${Math.round(room.health_score)}%`;
+        healthBadge.innerHTML = `${iconHTML("🩺")} ${Math.round(room.health_score)}%`;
       } else if (healthBadge) { healthBadge.remove(); }
 
       // 2026-09-07 audit fix (5.6/5.9): sync-mode / schedule / TRV-count.
       const metaBadges = [];
       if (room.sync_mode && room.sync_mode !== "disabled") {
-        metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.sync_title")}">🔄 ${this._esc(this._syncModeLabel(room.sync_mode))}</span>`);
+        metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.sync_title")}">${iconHTML("🔄")} ${this._esc(this._syncModeLabel(room.sync_mode))}</span>`);
       }
       if (room.schedule_entity) {
-        metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.schedule_title")}">🗓 ${this._t("room_card.schedule")}</span>`);
+        metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.schedule_title")}">${iconHTML("🗓")} ${this._t("room_card.schedule")}</span>`);
       }
       if (room.trv_count > 1) {
-        metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.valves_title")}">🔧 ${this._t("room_card.valves", { count: room.trv_count })}</span>`);
+        metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.valves_title")}">${iconHTML("🔧")} ${this._t("room_card.valves", { count: room.trv_count })}</span>`);
       }
       let metaRow = card.querySelector(".room-meta-row");
       if (metaBadges.length) {
@@ -715,16 +716,16 @@ class HeatManagerPanel extends HTMLElement {
     const btn = this.shadowRoot.querySelector("[data-action='refresh']");
     if (!btn) return;
     if (this._refreshing) {
-      btn.innerHTML = `<span class="refresh-spinner">↻</span> ${this._t("common.refresh")}`;
+      btn.innerHTML = `<span class="refresh-spinner">${iconHTML("↻")}</span> ${this._t("common.refresh")}`;
       btn.disabled = true;
     } else {
       // UX3: show last sync time
       if (this._lastSyncTime) {
         const hh = String(this._lastSyncTime.getHours()).padStart(2,"0");
         const mm = String(this._lastSyncTime.getMinutes()).padStart(2,"0");
-        btn.textContent = `↻ ${hh}:${mm}`;
+        btn.innerHTML = `${iconHTML("↻")} ${hh}:${mm}`;
       } else {
-        btn.textContent = "↻ " + this._t("common.refresh");
+        btn.innerHTML = iconHTML("↻") + " " + this._esc(this._t("common.refresh"));
       }
       btn.style.animation = "";
       btn.disabled = false;
@@ -877,16 +878,16 @@ class HeatManagerPanel extends HTMLElement {
     if (btn.dataset.armed === "1") {
       clearTimeout(btn._armTimer);
       delete btn.dataset.armed;
-      btn.textContent = btn.dataset.origLabel;
+      btn.innerHTML = btn.dataset.origLabel;
       onConfirm();
       return;
     }
-    btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
+    btn.dataset.origLabel = btn.dataset.origLabel || btn.innerHTML;
     btn.dataset.armed = "1";
     btn.textContent = confirmText();
     btn._armTimer = setTimeout(() => {
       delete btn.dataset.armed;
-      btn.textContent = btn.dataset.origLabel;
+      btn.innerHTML = btn.dataset.origLabel;
     }, 3000);
   }
 
@@ -1191,7 +1192,7 @@ class HeatManagerPanel extends HTMLElement {
           </div>
         </div>
         ${this._smartLineHTML()}
-        <button class="header-refresh" data-action="refresh">↻ ${this._t("common.refresh")}</button>
+        <button class="header-refresh" data-action="refresh">${iconHTML("↻")} ${this._t("common.refresh")}</button>
         <div class="app-version" title="${this._t("header.version_title")}">v${this._esc(d?.version ?? "–")}</div>
       </div>
       <div class="tabs" role="tablist">${[
@@ -1250,32 +1251,32 @@ class HeatManagerPanel extends HTMLElement {
                 stroke-dashoffset="${dashOffset}" />
             </svg>
             <div class="ctrl-ring-center">
-              <div class="ctrl-ring-icon">${this._ctrlIcon(ctrl)}</div>
+              <div class="ctrl-ring-icon">${iconHTML(this._ctrlIcon(ctrl))}</div>
             </div>
           </div>
           <div class="ctrl-info">
             <div class="ctrl-title" style="color:${ringColor}">${this._ctrlTitle(this._heroState(ctrl))}</div>
             <div class="ctrl-sub">${this._t("ctrl.rooms_configured", { count: (this._data?.rooms ?? []).length })}</div>
-            <div class="ctrl-blocking-row" id="ctrl-blocking-row" style="display:${blockingSrc.length ? "flex" : "none"}">⛔ ${this._esc(blockingSrc.map(s => this._blockingLabel(s)).join(", "))}</div>
+            <div class="ctrl-blocking-row" id="ctrl-blocking-row" style="display:${blockingSrc.length ? "flex" : "none"}">${iconHTML("⛔")} ${this._esc(blockingSrc.map(s => this._blockingLabel(s)).join(", "))}</div>
             <div class="ctrl-meta-row">
               <div class="ctrl-meta-chip ctrl-chip-outdoor">
-                🌡️ <span>${this._t("ctrl.outdoor")}</span>
+                ${iconHTML("🌡")} <span>${this._t("ctrl.outdoor")}</span>
                 <strong>${otemp != null ? Math.round(otemp) + "°C" : "–"}</strong>
               </div>
               <div class="ctrl-meta-chip ctrl-chip-season">
-                🍂 <span>${this._t("ctrl.season")}</span>
+                ${iconHTML("🍂")} <span>${this._t("ctrl.season")}</span>
                 <select class="ctrl-season-select" data-action="change-season-mode" title="${this._t("ctrl.season_title")}">
                   ${["auto", "winter", "spring", "summer", "autumn"].map(s =>
                     `<option value="${s}" ${season === s ? "selected" : ""}>${this._t(`season.${s}`)}</option>`).join("")}
                 </select>
               </div>
               <div class="ctrl-meta-chip ctrl-chip-status">
-                ${eff.icon} <span>${this._t("ctrl.status")}</span>
+                ${iconHTML(eff.icon)} <span>${this._t("ctrl.status")}</span>
                 <strong>${eff.label}</strong>
               </div>
               ${netatmoSummary ? `
               <div class="ctrl-meta-chip ctrl-chip-netatmo" ${netatmoSummary.title ? `title="${this._esc(netatmoSummary.title)}"` : ""}>
-                🛰️ <span>Netatmo</span>
+                ${iconHTML("🛰")} <span>Netatmo</span>
                 <strong>${this._esc(netatmoSummary.label)}</strong>
               </div>` : ""}
             </div>
@@ -1284,13 +1285,13 @@ class HeatManagerPanel extends HTMLElement {
 
         <div class="ctrl-btns-wrap">
           <div class="ctrl-btn-row">
-            <button id="ctrl-btn-on"    class="ctrl-btn" data-action="on">🔥 ${this._t("ctrl.btn_on")}</button>
-            <button id="ctrl-btn-pause" class="ctrl-btn" data-action="pause">⏸ ${this._t("ctrl.btn_pause")}</button>
-            <button id="ctrl-btn-off"   class="ctrl-btn" data-action="off">❄️ ${this._t("ctrl.btn_off")}</button>
+            <button id="ctrl-btn-on"    class="ctrl-btn" data-action="on">${iconHTML("🔥")} ${this._t("ctrl.btn_on")}</button>
+            <button id="ctrl-btn-pause" class="ctrl-btn" data-action="pause">${iconHTML("⏸")} ${this._t("ctrl.btn_pause")}</button>
+            <button id="ctrl-btn-off"   class="ctrl-btn" data-action="off">${iconHTML("❄")} ${this._t("ctrl.btn_off")}</button>
             <button id="ctrl-btn-away" class="ctrl-btn" data-action="away"
-              title="${this._t("ctrl.away_title")}">🏠 ${this._t("ctrl.btn_away")}</button>
+              title="${this._t("ctrl.away_title")}">${iconHTML("🏠")} ${this._t("ctrl.btn_away")}</button>
             <button id="ctrl-btn-boost" class="ctrl-btn ctrl-btn-boost" data-action="boost"
-              title="${this._t("ctrl.boost_title")}">⚡ ${this._t("ctrl.btn_boost")}</button>
+              title="${this._t("ctrl.boost_title")}">${iconHTML("⚡")} ${this._t("ctrl.btn_boost")}</button>
           </div>
           <div class="ctrl-pause-row">
             <span class="ctrl-pause-label">${this._t("ctrl.pause_duration")}</span>
@@ -1305,7 +1306,7 @@ class HeatManagerPanel extends HTMLElement {
         </div>
 
         <div id="pause-bar" class="pause-bar" style="display:${showPause?"flex":"none"}">
-          <span id="pause-bar-text" class="pause-bar-text">⏸ ${this._t("ctrl.pause_left", { minutes: pauseLeft })}</span>
+          <span id="pause-bar-text" class="pause-bar-text">${iconHTML("⏸")} ${this._t("ctrl.pause_left", { minutes: pauseLeft })}</span>
           <button class="resume-btn" data-action="resume">${this._t("ctrl.resume_now")}</button>
         </div>
       </div>`;
@@ -1419,17 +1420,17 @@ class HeatManagerPanel extends HTMLElement {
     const valve    = room.valve_position != null ? Math.round(room.valve_position) : null;
     const isHeating = valve != null && valve > 0;
     const valveBadge = valve != null
-      ? `<div class="room-valve-badge${isHeating ? " room-valve-heating" : ""}">${isHeating ? "🔥" : "❄"} ${valve}%</div>`
+      ? `<div class="room-valve-badge${isHeating ? " room-valve-heating" : ""}">${iconHTML(isHeating ? "🔥" : "❄")} ${valve}%</div>`
       : "";
     // Boost badge
     const boostBadge = room.boost_active
-      ? `<div class="room-boost-badge">⚡ ${this._t("ctrl.btn_boost")}</div>`
+      ? `<div class="room-boost-badge">${iconHTML("⚡")} ${this._t("ctrl.btn_boost")}</div>`
       : "";
     // v0.9.0: blocking-sources badge (controller_off/controller_pause only —
     // window/presence are already shown via the state pill)
     const extraBlocking = this._roomExtraBlocking(room);
     const blockingBadge = extraBlocking.length
-      ? `<div class="room-blocking-badge" title="${this._esc(extraBlocking.map(s => this._blockingLabel(s)).join(", "))}">⛔ ${this._esc(this._blockingLabel(extraBlocking[0]))}${extraBlocking.length > 1 ? ` +${extraBlocking.length - 1}` : ""}</div>`
+      ? `<div class="room-blocking-badge" title="${this._esc(extraBlocking.map(s => this._blockingLabel(s)).join(", "))}">${iconHTML("⛔")} ${this._esc(this._blockingLabel(extraBlocking[0]))}${extraBlocking.length > 1 ? ` +${extraBlocking.length - 1}` : ""}</div>`
       : "";
     // 2026-09-07 audit fix (5.2): `windows_open` (the raw sensor reading)
     // was already in the payload but never shown — a window physically
@@ -1437,7 +1438,7 @@ class HeatManagerPanel extends HTMLElement {
     // fully closed one until the state pill actually flipped to
     // "Vindue åbent". Only shown for that in-between case.
     const windowPendingBadge = room.windows_open && state !== "window_open"
-      ? `<div class="room-window-pending-badge" title="${this._t("room_card.window_pending_title")}">🪟 ${this._t("room_card.window_pending")}</div>`
+      ? `<div class="room-window-pending-badge" title="${this._t("room_card.window_pending_title")}">${iconHTML("🪟")} ${this._t("room_card.window_pending")}</div>`
       : "";
     // 2026-09-07 audit fix (5.2 follow-up): humidity/CO2 were already in the
     // payload (used by the Rum-detaljer tab) but never shown on the
@@ -1446,18 +1447,18 @@ class HeatManagerPanel extends HTMLElement {
     const co2Str      = room.co2 != null ? `${Math.round(room.co2)} ppm` : null;
     const luxStr      = room.lux != null ? `${Math.round(room.lux)} lux` : null;
     const extraChips  = (humidityStr || co2Str || luxStr)
-      ? `<div class="room-extra-chips">${humidityStr ? `<span>💧 ${humidityStr}</span>` : ""}${co2Str ? `<span>🫧 ${co2Str}</span>` : ""}${luxStr ? `<span>☀️ ${luxStr}</span>` : ""}</div>`
+      ? `<div class="room-extra-chips">${humidityStr ? `<span>${iconHTML("💧")} ${humidityStr}</span>` : ""}${co2Str ? `<span>${iconHTML("🫧")} ${co2Str}</span>` : ""}${luxStr ? `<span>${iconHTML("☀")} ${luxStr}</span>` : ""}</div>`
       : "";
     // 2026-09-07 audit fix (5.3): mold-risk badge (see websocket.py comment
     // at the mold_risk field for the algorithm).
     const moldBadge = room.mold_risk
-      ? `<div class="room-mold-badge" title="${this._t("room_card.mold_title")}">⚠️ ${this._t("room_card.mold")}</div>`
+      ? `<div class="room-mold-badge" title="${this._t("room_card.mold_title")}">${iconHTML("⚠")} ${this._t("room_card.mold")}</div>`
       : "";
     // 2026-09-14 (punkt 4) — combined per-room health score, only shown
     // when it's below 100 so a fully healthy room stays badge-free.
     const healthColor = this._healthColor(room.health_label);
     const healthBadge = (room.health_score != null && room.health_score < 100)
-      ? `<div class="room-health-badge" style="color:${healthColor}" title="${this._t("health.title")}">🩺 ${Math.round(room.health_score)}%</div>`
+      ? `<div class="room-health-badge" style="color:${healthColor}" title="${this._t("health.title")}">${iconHTML("🩺")} ${Math.round(room.health_score)}%</div>`
       : "";
     // 2026-09-07 audit fix (5.6/5.9): sync-mode, schedule and multi-TRV were
     // already in the payload (Rum-detaljer tab, config-only fields) but
@@ -1465,13 +1466,13 @@ class HeatManagerPanel extends HTMLElement {
     // don't push the valve/blocking badges further down the card.
     const metaBadges = [];
     if (room.sync_mode && room.sync_mode !== "disabled") {
-      metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.sync_title")}">🔄 ${this._esc(this._syncModeLabel(room.sync_mode))}</span>`);
+      metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.sync_title")}">${iconHTML("🔄")} ${this._esc(this._syncModeLabel(room.sync_mode))}</span>`);
     }
     if (room.schedule_entity) {
-      metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.schedule_title")}">🗓 ${this._t("room_card.schedule")}</span>`);
+      metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.schedule_title")}">${iconHTML("🗓")} ${this._t("room_card.schedule")}</span>`);
     }
     if (room.trv_count > 1) {
-      metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.valves_title")}">🔧 ${this._t("room_card.valves", { count: room.trv_count })}</span>`);
+      metaBadges.push(`<span class="room-meta-badge" title="${this._t("room_card.valves_title")}">${iconHTML("🔧")} ${this._t("room_card.valves", { count: room.trv_count })}</span>`);
     }
     const metaRow = metaBadges.length ? `<div class="room-meta-row">${metaBadges.join("")}</div>` : "";
     // 2026-09-11 (monitoring-only rooms): a room with no TRV at all (e.g.
@@ -1513,7 +1514,7 @@ class HeatManagerPanel extends HTMLElement {
             <div class="room-state-pill" style="background:${color}22;color:${color}">${label}</div>
           </div>
         </div>
-        <div class="room-override-info"${overrideInfo ? "" : " hidden"}>${this._esc(overrideInfo)}</div>
+        <div class="room-override-info"${overrideInfo ? "" : " hidden"}>${iconifyText(this._esc(overrideInfo))}</div>
         ${tempsRowHTML}
         <div class="room-state-bar">
           <div class="room-state-fill" style="width:${fillPct}%;background:${color}"></div>
@@ -1606,7 +1607,7 @@ class HeatManagerPanel extends HTMLElement {
         </div>
         <div class="aocard">
           <div class="aocard-lbl">${this._t("auto_off.effective_season")}</div>
-          <div class="aocard-val">${eff.icon} ${eff.label}</div>
+          <div class="aocard-val">${iconHTML(eff.icon)} ${eff.label}</div>
           ${wakeLine ? `<div class="aocard-lbl" style="margin-top:4px;text-transform:none;letter-spacing:0">${this._esc(wakeLine)}</div>` : ""}
         </div>
         <div class="aocard">
@@ -1687,32 +1688,32 @@ class HeatManagerPanel extends HTMLElement {
         <div class="qs-grid">
           <div class="qs-card" style="--c:var(--amber)">
             <div class="qs-card" style="position:absolute;inset:0;border-radius:12px;background:linear-gradient(135deg,rgba(249,115,22,0.08) 0%,transparent 100%);pointer-events:none"></div>
-            <div class="qs-icon">🔥</div>
+            <div class="qs-icon">${iconHTML("🔥")}</div>
             <div class="qs-value" data-qs="qs-active" style="color:var(--amber)">${active}</div>
             <div class="qs-label">${this._t("overview.qs_active")}</div>
           </div>
           <div class="qs-card">
-            <div class="qs-icon">🏃</div>
+            <div class="qs-icon">${iconHTML("🏃")}</div>
             <div class="qs-value" data-qs="qs-away" style="color:var(--sub)">${away}</div>
             <div class="qs-label">${this._t("overview.qs_away")}</div>
           </div>
           <div class="qs-card">
-            <div class="qs-icon">🛋️</div>
+            <div class="qs-icon">${iconHTML("🛋")}</div>
             <div class="qs-value" data-qs="qs-passive" style="color:var(--sub)">${passive}</div>
             <div class="qs-label">${this._t("overview.qs_passive")}</div>
           </div>
           <div class="qs-card" ${winOpenTitle ? `title="${this._esc(winOpenTitle)}"` : ""}>
-            <div class="qs-icon">🪟</div>
+            <div class="qs-icon">${iconHTML("🪟")}</div>
             <div class="qs-value" data-qs="qs-window" style="color:${winOpen > 0 ? "var(--red)" : "var(--sub)"}">${winOpen}</div>
             <div class="qs-label">${this._t("overview.qs_window")}</div>
           </div>
           <div class="qs-card" ${doorsOpenTitle ? `title="${this._esc(doorsOpenTitle)}"` : ""}>
-            <div class="qs-icon">🚪</div>
+            <div class="qs-icon">${iconHTML("🚪")}</div>
             <div class="qs-value" data-qs="qs-doors" style="color:${openDoors.length > 0 ? "var(--red)" : "var(--sub)"}">${openDoors.length}</div>
             <div class="qs-label">${this._t("overview.qs_doors")}</div>
           </div>
           <div class="qs-card">
-            <div class="qs-icon">❄️</div>
+            <div class="qs-icon">${iconHTML("❄")}</div>
             <div class="qs-value" data-qs="qs-preheat" style="color:var(--teal)">${rooms.filter(r => r.state === "pre_heat").length}</div>
             <div class="qs-label">${this._t("overview.qs_preheat")}</div>
           </div>
@@ -1809,7 +1810,7 @@ class HeatManagerPanel extends HTMLElement {
           <span id="hist-fetched-at" style="font-size:10px;color:var(--sub);margin-left:auto;margin-right:8px">${tsText}</span>
           <button class="section-box-badge" data-action="refresh-history"
             style="background:rgba(14,165,233,0.12);color:var(--teal);border:none;cursor:pointer;padding:2px 7px;border-radius:4px;font-size:9px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase">
-            ↻ ${this._t("history.days_7")}
+            ${iconHTML("↻")} ${this._t("history.days_7")}
           </button>
         </div>
         <div id="hist-filter-row" class="hist-filter-row">${this._historyFilterChipsHTML()}</div>

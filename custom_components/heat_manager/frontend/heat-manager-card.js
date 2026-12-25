@@ -1,3 +1,4 @@
+import { iconHTML, iconifyText } from "/api/heat_manager-icons.js";
 // Heat Manager — Lovelace card (custom element "heat-manager-card").
 //
 // Version: follows manifest.json. Change history: CHANGELOG.md.
@@ -555,11 +556,11 @@ class HeatManagerCard extends HTMLElement {
     const open = !!this._slcOpen;
     const detail = open
       ? `<div class="slc-detail">${[...(m.subs ?? []).map(t => `<div class="slc-line">${_hmEsc(t)}</div>`),
-          ...msgs.slice(1).map(x => `<div class="slc-line">${_hmEsc(x.icon)} ${_hmEsc(x.title)}</div>`)].join("")
+          ...msgs.slice(1).map(x => `<div class="slc-line">${iconHTML(x.icon)} ${_hmEsc(x.title)}</div>`)].join("")
           || `<div class="slc-line">${_hmT("card.sl.nothing_else")}</div>`}</div>`
       : "";
     return { tone: m.tone, html: `<div class="slc-main" data-slc="toggle" role="button" tabindex="0" aria-expanded="${open}">
-        <div class="slc-tile">${ring}<span class="slc-icon">${_hmEsc(m.icon)}</span></div>
+        <div class="slc-tile">${ring}<span class="slc-icon">${iconHTML(m.icon)}</span></div>
         <div class="slc-title">${_hmEsc(m.title)}</div>${more}${act}
       </div>${detail}` };
   }
@@ -800,7 +801,7 @@ class HeatManagerCard extends HTMLElement {
     const toast = document.createElement("div");
     toast.className = `hm-toast hm-toast-${kind}`;
     const icon = kind === "error" ? "⚠️ " : kind === "success" ? "✅ " : "⛔ ";
-    toast.textContent = icon + message;
+    toast.innerHTML = iconHTML(icon.trim()) + " " + _hmEsc(message);
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 4000);
   }
@@ -938,11 +939,11 @@ class HeatManagerCard extends HTMLElement {
       const s = String(this._boostRemain % 60).padStart(2, "0");
       cntd.style.display = "inline";
       cntd.textContent   = _hmT("card.boost_left", { time: m + ":" + s });
-      btn.textContent    = "⏹ " + _hmT("card.boost_stop");
+      btn.innerHTML = iconHTML("⏹") + " " + _hmEsc(_hmT("card.boost_stop"));
       btn.style.cssText  = "background:rgba(239,68,68,0.18);border-color:#ef4444;color:#fca5a5;";
     } else {
       cntd.style.display = "none";
-      btn.textContent    = "🔥 Boost";
+      btn.innerHTML = iconHTML("🔥") + " Boost";
       btn.style.cssText  = "";
     }
   }
@@ -1121,7 +1122,8 @@ class HeatManagerCard extends HTMLElement {
       .slc-ring { position: absolute; inset: 0; width: 34px; height: 34px; }
       .slc-track { stroke: rgba(var(--sl-rgb),0.25); }
       .slc-fill { stroke: var(--sl); }
-      .slc-icon { position: relative; line-height: 1; }
+      ha-icon { --mdc-icon-size: 1.1em; display: inline-block; vertical-align: -0.2em; }
+.slc-icon { position: relative; line-height: 1; }
       .slc-title {
         flex: 1 1 auto; min-width: 0; color: var(--sl);
         font-size: calc(12px * var(--hm-scale-h)); font-weight: 600; line-height: 1.3;
@@ -1400,16 +1402,16 @@ class HeatManagerCard extends HTMLElement {
           const moldRisk  = this._roomMoldRisk(roomName);
           const trvDown   = this._roomTrvUnavailable(room);
           const valveBadge = valve != null
-            ? `<div class="room-valve-badge${valve > 0 ? " room-valve-heating" : ""}">${valve > 0 ? "🔥" : "❄"} ${Math.round(valve)}%</div>`
+            ? `<div class="room-valve-badge${valve > 0 ? " room-valve-heating" : ""}">${iconHTML(valve > 0 ? "🔥" : "❄")} ${Math.round(valve)}%</div>`
             : "";
           const moldBadge = moldRisk
-            ? `<div class="room-mold-badge" title="${_hmT("room_card.mold_title")}">⚠️ ${_hmT("card.mold")}</div>`
+            ? `<div class="room-mold-badge" title="${_hmT("room_card.mold_title")}">${iconHTML("⚠")} ${_hmT("card.mold")}</div>`
             : "";
           // 2026-09 audit fix (UI/UX #8) mobile follow-up — own CSS class,
           // not .room-mold-badge: a room can show both badges at once, and
           // _updateInPlace() manages each badge class independently.
           const trvDownBadge = trvDown
-            ? `<div class="room-health-badge" title="${_hmT("card.valve_offline_title")}">⚠️ ${_hmT("card.valve_offline")}</div>`
+            ? `<div class="room-health-badge" title="${_hmT("card.valve_offline_title")}">${iconHTML("⚠")} ${_hmT("card.valve_offline")}</div>`
             : "";
           // Fase 2, del 2 (2026-09-13) — humidity/CO2/battery/PID/calibration/
           // window-duration chips and the blocking-sources/ungrouped badges
@@ -1444,7 +1446,7 @@ class HeatManagerCard extends HTMLElement {
 
     return `
       <div class="card-header">
-        <div class="header-icon">🔥</div>
+        <div class="header-icon">${iconHTML("🔥")}</div>
         <div class="header-text">
           <div class="header-title">Heat Manager</div>
           <div class="header-sub" id="hdr-sub">${_hmEsc(sub)}</div>
@@ -1458,9 +1460,9 @@ class HeatManagerCard extends HTMLElement {
 
       <div id="smart-compact" class="slc tone-${smart.tone}">${smart.html}</div>
 
-      <div id="blocking-row" class="blocking-row" style="display:${globalBlocked.length ? "flex" : "none"}">⛔ ${_hmEsc(globalBlocked.map(s => _hmBlockingLabel(s)).join(", "))}</div>
+      <div id="blocking-row" class="blocking-row" style="display:${globalBlocked.length ? "flex" : "none"}">${iconHTML("⛔")} ${_hmEsc(globalBlocked.map(s => _hmBlockingLabel(s)).join(", "))}</div>
 
-      <div id="cloud-status-row" class="blocking-row" style="display:${cloudStatus.show ? "flex" : "none"};color:${cloudStatus.color || "#fca5a5"}">${_hmEsc(cloudStatus.text)}</div>
+      <div id="cloud-status-row" class="blocking-row" style="display:${cloudStatus.show ? "flex" : "none"};color:${cloudStatus.color || "#fca5a5"}">${iconifyText(_hmEsc(cloudStatus.text))}</div>
 
       <div class="section-box">
         <div class="section-header">
@@ -1470,10 +1472,10 @@ class HeatManagerCard extends HTMLElement {
         </div>
         <div class="section-body">
           <div class="ctrl-btn-row">
-            <button id="btn-on"    class="ctrl-btn" style="${btnStyle("on")}">🔥 ${_hmT("ctrl.btn_on")}</button>
-            <button id="btn-pause" class="ctrl-btn" style="${btnStyle("pause")}">⏸ ${_hmT("ctrl.btn_pause")}</button>
-            <button id="btn-off"   class="ctrl-btn" style="${btnStyle("off")}">❄️ ${_hmT("ctrl.btn_off")}</button>
-            <button id="btn-away" class="ctrl-btn" style="${btnStyle("away")}" title="${_hmT("ctrl.away_title")}">🏠 ${_hmT("ctrl.btn_away")}</button>
+            <button id="btn-on"    class="ctrl-btn" style="${btnStyle("on")}">${iconHTML("🔥")} ${_hmT("ctrl.btn_on")}</button>
+            <button id="btn-pause" class="ctrl-btn" style="${btnStyle("pause")}">${iconHTML("⏸")} ${_hmT("ctrl.btn_pause")}</button>
+            <button id="btn-off"   class="ctrl-btn" style="${btnStyle("off")}">${iconHTML("❄")} ${_hmT("ctrl.btn_off")}</button>
+            <button id="btn-away" class="ctrl-btn" style="${btnStyle("away")}" title="${_hmT("ctrl.away_title")}">${iconHTML("🏠")} ${_hmT("ctrl.btn_away")}</button>
           </div>
           <div class="ctrl-pause-row">
             <span class="ctrl-pause-label">${_hmT("card.pause_in")}</span>
@@ -1486,7 +1488,7 @@ class HeatManagerCard extends HTMLElement {
             </select>
           </div>
           <div id="pause-bar" class="pause-bar" style="display:${showPause ? "flex" : "none"}">
-            <span id="pause-bar-text" class="pause-bar-text">⏸ ${_hmT("ctrl.pause_left", { minutes: pauseLeft })}</span>
+            <span id="pause-bar-text" class="pause-bar-text">${iconHTML("⏸")} ${_hmT("ctrl.pause_left", { minutes: pauseLeft })}</span>
             <button class="resume-btn" id="resume-btn">${_hmT("ctrl.resume_now")}</button>
           </div>
         </div>
@@ -1500,7 +1502,7 @@ class HeatManagerCard extends HTMLElement {
           </div>
         </div>
         <div class="boost-row">
-          <button id="boost-btn" class="boost-btn">🔥 ${_hmT("card.boost_btn")}</button>
+          <button id="boost-btn" class="boost-btn">${iconHTML("🔥")} ${_hmT("card.boost_btn")}</button>
           <div class="boost-info">
             ${_hmT("card.boost_info", { temp: this._config.boost_temp ?? 24, minutes: this._config.boost_minutes ?? 30 })}
           </div>
@@ -1568,7 +1570,7 @@ class HeatManagerCard extends HTMLElement {
     const btxt = root.querySelector("#pause-bar-text");
     if (bar) {
       bar.style.display = showPause ? "flex" : "none";
-      if (btxt && showPause) btxt.textContent = "⏸ " + _hmT("ctrl.pause_left", { minutes: pauseLeft });
+      if (btxt && showPause) btxt.innerHTML = iconHTML("⏸") + " " + _hmEsc(_hmT("ctrl.pause_left", { minutes: pauseLeft }));
     }
 
     // v0.60.0: compact smart status line
@@ -1579,8 +1581,8 @@ class HeatManagerCard extends HTMLElement {
     const blockingRow   = root.querySelector("#blocking-row");
     if (blockingRow) {
       blockingRow.style.display = globalBlocked.length ? "flex" : "none";
-      blockingRow.textContent = globalBlocked.length
-        ? "⛔ " + globalBlocked.map(s => _hmBlockingLabel(s)).join(", ")
+      blockingRow.innerHTML = globalBlocked.length
+        ? iconHTML("⛔") + " " + _hmEsc(globalBlocked.map(s => _hmBlockingLabel(s)).join(", "))
         : "";
     }
 
@@ -1590,7 +1592,7 @@ class HeatManagerCard extends HTMLElement {
     if (cloudRow) {
       cloudRow.style.display = cloudStatus.show ? "flex" : "none";
       cloudRow.style.color   = cloudStatus.color || "#fca5a5";
-      cloudRow.textContent   = cloudStatus.text;
+      cloudRow.innerHTML = iconifyText(_hmEsc(cloudStatus.text));
     }
 
     this._patchBoost();
@@ -1641,14 +1643,14 @@ class HeatManagerCard extends HTMLElement {
       let vb = cards[i].querySelector(".room-valve-badge");
       if (valve != null) {
         const newCls = "room-valve-badge" + (valve > 0 ? " room-valve-heating" : "");
-        const newTxt = (valve > 0 ? "🔥" : "❄") + " " + Math.round(valve) + "%";
+        const newTxt = iconHTML(valve > 0 ? "🔥" : "❄") + " " + Math.round(valve) + "%";
         if (!vb) {
           vb = document.createElement("div");
           vb.className = newCls;
           tempsBox?.appendChild(vb);
         }
         vb.className = newCls;
-        vb.textContent = newTxt;
+        vb.innerHTML = newTxt;
       } else if (vb) { vb.remove(); }
 
       let mb = cards[i].querySelector(".room-mold-badge");
@@ -1657,7 +1659,7 @@ class HeatManagerCard extends HTMLElement {
           mb = document.createElement("div");
           mb.className = "room-mold-badge";
           mb.title = _hmT("room_card.mold_title");
-          mb.textContent = "⚠️ " + _hmT("card.mold");
+          mb.innerHTML = iconHTML("⚠️") + " " + _hmEsc(_hmT("card.mold"));
           tempsBox?.appendChild(mb);
         }
       } else if (mb) { mb.remove(); }
@@ -1669,7 +1671,7 @@ class HeatManagerCard extends HTMLElement {
           hb = document.createElement("div");
           hb.className = "room-health-badge";
           hb.title = _hmT("card.valve_offline_title");
-          hb.textContent = "⚠️ " + _hmT("card.valve_offline");
+          hb.innerHTML = iconHTML("⚠️") + " " + _hmEsc(_hmT("card.valve_offline"));
           tempsBox?.appendChild(hb);
         }
       } else if (hb) { hb.remove(); }
@@ -1696,16 +1698,16 @@ class HeatManagerCard extends HTMLElement {
       if (btn.dataset.confirmOff === "1") {
         clearTimeout(this._offConfirmTimer);
         delete btn.dataset.confirmOff;
-        btn.textContent = btn.dataset.offOrigLabel || "❄️ " + _hmT("ctrl.btn_off");
+        btn.innerHTML = btn.dataset.offOrigLabel || iconHTML("❄️") + " " + _hmEsc(_hmT("ctrl.btn_off"));
         this._setCtrl("off");
         return;
       }
-      btn.dataset.offOrigLabel = btn.dataset.offOrigLabel || btn.textContent;
+      btn.dataset.offOrigLabel = btn.dataset.offOrigLabel || btn.innerHTML;
       btn.dataset.confirmOff = "1";
       btn.textContent = _hmT("card.press_again");
       this._offConfirmTimer = setTimeout(() => {
         delete btn.dataset.confirmOff;
-        btn.textContent = btn.dataset.offOrigLabel;
+        btn.innerHTML = btn.dataset.offOrigLabel;
       }, 3000);
     });
     root.querySelector("#resume-btn")?.addEventListener("click", () => this._resume());
@@ -1880,7 +1882,7 @@ class HeatManagerCard extends HTMLElement {
       const src   = rd?.override_source ?? this._roomOverrideSource(roomName);
       const since = _hmHhmm(rd?.override_since ?? this._roomStateAttr(roomName, "override_since"));
       const until = _hmHhmm(rd?.override_expires_at ?? this._roomStateAttr(roomName, "override_expires_at"));
-      const parts = [`${_hmOverrideSourceIcon(src) ?? "✋"} ${_hmOverrideSourceName(src) ?? _hmT("state.override")}`];
+      const parts = [`${iconHTML(_hmOverrideSourceIcon(src) ?? "✋")} ${_hmOverrideSourceName(src) ?? _hmT("state.override")}`];
       if (rd?.manual_temp != null) parts.push((Math.round(rd.manual_temp * 10) / 10) + "°C");
       if (since) parts.push(_hmT("override_info.since", { time: since }));
       parts.push(until ? _hmT("sheet.auto_again", { time: until }) : _hmT("override_info.no_expiry"));
@@ -1913,7 +1915,7 @@ class HeatManagerCard extends HTMLElement {
       ? sections.map(([title, rows]) => `
         <div class="sheet-section">
           <div class="sheet-section-title">${_hmEsc(title)}</div>
-          ${rows.map(([k, v]) => `<div class="sheet-row"><span class="sheet-row-k">${_hmEsc(k)}</span><span class="sheet-row-v">${_hmEsc(v)}</span></div>`).join("")}
+          ${rows.map(([k, v]) => `<div class="sheet-row"><span class="sheet-row-k">${_hmEsc(k)}</span><span class="sheet-row-v">${iconifyText(_hmEsc(v))}</span></div>`).join("")}
         </div>`).join("")
       : `<div class="sheet-section"><div class="sheet-empty">${_hmT("sheet.no_data")}</div></div>`;
 

@@ -1,3 +1,4 @@
+import { iconHTML, iconifyText } from "/api/heat_manager-icons.js";
 // Heat Manager — controller methods for heat-manager-panel.js.
 //
 // Controller ring and hero patching, boost start/stop, away mode and pause.
@@ -26,7 +27,7 @@ export const controllerMethods = {
       ringFill.style.strokeDashoffset = String(dashOffset);
     }
     const ringIcon = root.querySelector(".ctrl-ring-icon");
-    if (ringIcon) ringIcon.textContent = this._ctrlIcon(ctrl);
+    if (ringIcon) ringIcon.innerHTML = iconHTML(this._ctrlIcon(ctrl));
 
     const ctrlTitle = root.querySelector(".ctrl-title");
     if (ctrlTitle) { ctrlTitle.textContent = this._ctrlTitle(this._heroState(ctrl)); ctrlTitle.style.color = ringColor; }
@@ -89,8 +90,8 @@ export const controllerMethods = {
     const blockingRow = root.querySelector("#ctrl-blocking-row");
     if (blockingRow) {
       blockingRow.style.display = blockingSrc.length ? "flex" : "none";
-      blockingRow.textContent = blockingSrc.length
-        ? "⛔ " + blockingSrc.map(s => this._blockingLabel(s)).join(", ")
+      blockingRow.innerHTML = blockingSrc.length
+        ? iconHTML("⛔") + " " + this._esc(blockingSrc.map(s => this._blockingLabel(s)).join(", "))
         : "";
     }
 
@@ -105,9 +106,9 @@ export const controllerMethods = {
       const anyBoostActive = (this._data?.rooms ?? []).some(r => r.boost_active);
       boostBtn.classList.toggle("active", anyBoostActive);
       const remain = this._data?.boost_remaining_minutes;
-      boostBtn.textContent = anyBoostActive && remain != null && remain > 0
-        ? "⚡ " + this._t("ctrl.boost_minutes", { minutes: remain })
-        : "⚡ Boost";
+      boostBtn.innerHTML = anyBoostActive && remain != null && remain > 0
+        ? iconHTML("⚡") + " " + this._esc(this._t("ctrl.boost_minutes", { minutes: remain }))
+        : iconHTML("⚡") + " Boost";
     }
   },
 

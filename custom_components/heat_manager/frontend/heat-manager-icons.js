@@ -52,6 +52,17 @@ export const ICON_MAP = {
 
 const _escape = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+// Replace every mapped glyph inside already-escaped text (e.g. a sub line
+// "🌧️ regn · 💨 vind"). Escape first, then call this.
+const _GLYPH_RE = new RegExp(
+  "(?:" + Object.keys(ICON_MAP).map((g) => g.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\uFE0F?",
+  "gu"
+);
+
+export function iconifyText(escaped) {
+  return String(escaped ?? "").replace(_GLYPH_RE, (g) => iconHTML(g));
+}
+
 export function iconHTML(glyph) {
   const key = String(glyph ?? "").replace(/\uFE0F/g, "");
   const mdi = ICON_MAP[key];
