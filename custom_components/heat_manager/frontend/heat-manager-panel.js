@@ -1636,7 +1636,7 @@ class HeatManagerPanel extends HTMLElement {
       <div class="hist-row">
         <div class="hist-dot" style="background:${this._eventTypeInfo(e.type ?? "normal").color}"></div>
         <div class="hist-time">${this._esc(e.time ?? "")}</div>
-        <div class="hist-desc">${this._esc(this._eventText(e))}</div>
+        <div class="hist-desc">${this._esc(this._eventText(e))}${(e.count ?? 1) > 1 ? ` <span class="hist-count">×${e.count}</span>` : ""}</div>
         <div class="hist-reason">${this._esc(this._eventReason(e))}</div>
       </div>`).join("");
   }

@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.19] — 2026-12-25
+
+### Changed
+
+- History: a repeated event (same key, reason and params) within the 10 newest entries and 30 minutes is merged into one line. The line moves to the top with the new time and a count, instead of adding a new line each time. Entries carry `count`; the panel shows `×N` when it is above 1.
+
 ## [0.74.18] — 2026-12-25
 
 ### Changed

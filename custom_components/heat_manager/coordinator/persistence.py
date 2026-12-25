@@ -18,6 +18,7 @@ from ..const import (
     RoomState,
 )
 from ..messages import EVENT_KEYS
+from .event_log import merge_repeat
 from .base import CoordinatorBase
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,8 +104,16 @@ class CoordinatorPersistence(CoordinatorBase):
         from homeassistant.util.dt import now as ha_now
 
         now = ha_now()
+        if merge_repeat(self._event_log, event, now):
+            _LOGGER.debug("Event repeated: %s", event["description"])
+            return
         self._event_log.appendleft(
-            {"time": now.strftime("%H:%M"), **event, "timestamp": now.isoformat()}
+            {
+                "time": now.strftime("%H:%M"),
+                **event,
+                "timestamp": now.isoformat(),
+                "count": 1,
+            }
         )
         _LOGGER.debug("Event logged: %s (%s)", event["description"], event["reason"])
 
