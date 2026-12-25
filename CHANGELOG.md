@@ -9,6 +9,11 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.26] — 2026-12-25
+
+### Fixed
+- Six Netatmo backend tests patched the entity registry on `config_flow`, but the call moved to `config_schemas` in 0.74.25. The patch target now points to `config_schemas`. Test-only change.
+
 ## [0.74.25] — 2026-12-25
 
 ### Changed

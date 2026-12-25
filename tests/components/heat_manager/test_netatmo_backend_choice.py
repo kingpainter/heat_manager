@@ -59,7 +59,7 @@ def _registry() -> MagicMock:
 
 def _patch_er():
     return patch(
-        "custom_components.heat_manager.config_flow.er.async_get",
+        "custom_components.heat_manager.config_schemas.er.async_get",
         return_value=_registry(),
     )
 
