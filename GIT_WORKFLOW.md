@@ -154,3 +154,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.22 | 2026-12-25 | Patch | Icons: MDI step 2 (panel, rooms, controller, smart line, config, card) |
 | 0.74.23 | 2026-12-25 | Patch | Icons: MDI step 3, all remaining symbols in panel, card and smart line |
 | 0.74.24 | 2026-12-25 | Patch | Icons: missing MDI mappings (battery, snail, party); UI warnings as MDI; push text without emoji |
+| 0.74.25 | 2026-12-25 | Patch | Refactor: config flow schemas moved to config_schemas.py (phase 1 of config_flow split) |

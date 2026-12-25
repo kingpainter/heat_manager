@@ -9,6 +9,13 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.25] — 2026-12-25
+
+### Changed
+- Refactor, phase 1 of the config flow split: the shared schema builders and helpers move from `config_flow.py` to the new `config_schemas.py`. The config flow and options flow stay in `config_flow.py` for now.
+- Names that tests import from `config_flow` are still exported there. No functional change.
+- Frontend and Python only. No restart needed beyond the normal update.
+
 ## [0.74.24] — 2026-12-25
 
 ### Fixed
