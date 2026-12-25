@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.20] — 2026-12-25
+
+### Changed
+
+- Smart line: neutral grey when everything is ok, instead of green. Colour is shown only for things to check: critical (red), warning (amber), info (blue), manual control (purple), pause (yellow) and off (grey). Panel CSS only; no functional change.
+
 ## [0.74.19] — 2026-12-25
 
 ### Changed

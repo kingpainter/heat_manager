@@ -499,7 +499,8 @@
 /* ── v0.60.0: smart status line (replaces status center + mode bar) ──
    One tone per state; every tone sets --sl (accent) and --sl-rgb. */
 .sl {
-  --sl: #10b981; --sl-rgb: 16,185,129;
+  /* Neutral by default: ok and muted show no colour. Colour is for things to check. */
+  --sl: #94a3b8; --sl-rgb: 148,163,184;
   position: relative;
   /* v0.60.1: sits in the header row between title and refresh */
   flex: 1 1 auto; min-width: 0; margin: 0 6px;
