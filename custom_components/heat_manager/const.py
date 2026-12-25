@@ -866,7 +866,14 @@ SERVICE_BOOST_STOP = "boost_stop"
 
 # ── Platforms ─────────────────────────────────────────────────────────────────
 
-PLATFORMS: list[str] = ["sensor", "binary_sensor", "select", "switch", "number"]
+PLATFORMS: list[str] = [
+    "sensor",
+    "binary_sensor",
+    "select",
+    "switch",
+    "number",
+    "button",
+]
 
 # ── Coordinator update interval ───────────────────────────────────────────────
 

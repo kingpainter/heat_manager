@@ -86,3 +86,15 @@ def pick_briefing_speaker(
     if fallback and str(fallback) in online_ids:
         return [str(fallback)]
     return []
+
+
+def pick_test_speaker(
+    speakers: Iterable[Mapping[str, Any]], fallback: str | None
+) -> str | None:
+    """Speaker for a dry-run test briefing: the hub fallback when it is online,
+    otherwise the first online speaker. None when no speaker is online."""
+    entries = [s for s in speakers if isinstance(s, Mapping)]
+    online = [s for s in entries if s.get("online") is True and s.get("entity_id")]
+    if fallback and any(s.get("entity_id") == fallback for s in online):
+        return fallback
+    return str(online[0]["entity_id"]) if online else None

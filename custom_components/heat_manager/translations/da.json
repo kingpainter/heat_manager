@@ -561,6 +561,11 @@
       "room_offset": {
         "name": "Offset"
       }
+    },
+    "button": {
+      "house_voice_test": {
+        "name": "House Voice-testbriefing"
+      }
     }
   },
   "issues": {

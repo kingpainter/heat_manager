@@ -6,6 +6,7 @@ from __future__ import annotations
 from custom_components.heat_manager.coordinator.speaker_selection import (
     PRESENCE_WINDOW_SEC,
     pick_briefing_speaker,
+    pick_test_speaker,
     room_is_active,
 )
 
@@ -144,3 +145,25 @@ def test_malformed_speaker_entries_are_ignored() -> None:
         _sp(KITCHEN, "Køkken"),
     ]
     assert _pick(speakers=speakers) == [KITCHEN]
+
+
+def test_test_speaker_prefers_online_fallback():
+    speakers = [
+        {"entity_id": "media_player.a", "online": True},
+        {"entity_id": "media_player.b", "online": True},
+    ]
+    assert pick_test_speaker(speakers, "media_player.b") == "media_player.b"
+
+
+def test_test_speaker_falls_back_to_first_online_when_fallback_offline():
+    speakers = [
+        {"entity_id": "media_player.a", "online": False},
+        {"entity_id": "media_player.b", "online": True},
+    ]
+    assert pick_test_speaker(speakers, "media_player.a") == "media_player.b"
+
+
+def test_test_speaker_none_when_nobody_online():
+    speakers = [{"entity_id": "media_player.a", "online": False}]
+    assert pick_test_speaker(speakers, None) is None
+    assert pick_test_speaker([], "media_player.a") is None

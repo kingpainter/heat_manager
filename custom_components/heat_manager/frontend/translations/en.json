@@ -568,7 +568,10 @@
     "window_open": "Window open — {room}",
     "window_open_set": "Window open — {room} set to {temp}°C{context}",
     "window_still_open": "Window still open in {room} ({minutes} min) — heating suppressed{context}",
-    "windows_block_heat": "Heating not resumed — one or more windows are open."
+    "windows_block_heat": "Heating not resumed — one or more windows are open.",
+    "hv_test": "Heat Manager test briefing.",
+    "hv_test_title": "Heat Manager · House Voice test",
+    "hv_test_result": "House Voice answered: {result}."
   },
   "override_info": {
     "no_expiry": "no expiry",

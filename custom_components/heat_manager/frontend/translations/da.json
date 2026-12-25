@@ -568,7 +568,10 @@
     "window_open": "Vindue åbent — {room}",
     "window_open_set": "Vindue åbent — {room} sat til {temp}°C{context}",
     "window_still_open": "Vindue stadig åbent i {room} ({minutes} min) — varmen holdes nede{context}",
-    "windows_block_heat": "Varmen er ikke genoptaget — et eller flere vinduer er åbne."
+    "windows_block_heat": "Varmen er ikke genoptaget — et eller flere vinduer er åbne.",
+    "hv_test": "Heat Manager testbriefing.",
+    "hv_test_title": "Heat Manager · House Voice-test",
+    "hv_test_result": "House Voice svarede: {result}."
   },
   "override_info": {
     "no_expiry": "uden udløb",

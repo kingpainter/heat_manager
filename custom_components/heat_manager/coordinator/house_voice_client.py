@@ -45,7 +45,7 @@ from .house_voice_briefing import (
     hello_accepted,
     interpret_response,
 )
-from .speaker_selection import pick_briefing_speaker, room_is_active
+from .speaker_selection import pick_briefing_speaker, pick_test_speaker, room_is_active
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -274,3 +274,40 @@ class HouseVoiceClient:
             _LOGGER.warning("House Voice: push for %s failed: %s", key, err)
             return True
         return outcome.fallback_recommended
+
+    async def async_send_test_briefing(self) -> dict[str, Any]:
+        """Send one dry-run briefing so the link can be checked. Never raises.
+
+        Nothing is spoken and the cooldown memory is not touched. Returns the
+        House Voice answer, or a dict whose `result` says why nothing was sent.
+        """
+        if not self.enabled:
+            return {"result": "disabled"}
+        if not self._supports_contract():
+            return {"result": "not_available"}
+        try:
+            if not self._registered and not await self._async_hello(time.monotonic()):
+                return {"result": "not_registered"}
+            speaker = pick_test_speaker(
+                self._state().attributes.get("speakers") or [],
+                self._coordinator.config.get(CONF_HV_FALLBACK_SPEAKER),
+            )
+            if speaker is None:
+                return {"result": "no_speaker"}
+            packet = build_packet(
+                [("ok", self._coordinator.text("notify.hv_test"))],
+                source=DOMAIN,
+                lang=self._language(),
+            )
+            response = await self._coordinator.hass.services.async_call(
+                HV_DOMAIN,
+                HV_SERVICE_PUSH,
+                {"packet": packet, "speakers": [speaker], "dry_run": True},
+                blocking=True,
+                return_response=True,
+            )
+        # broad-except-rationale: a button press must not raise into the HA UI
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("House Voice: test briefing failed: %s", err)
+            return {"result": "error", "error": str(err)}
+        return dict(response or {"result": "no_answer"})

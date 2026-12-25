@@ -9,6 +9,19 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.37] — 2026-12-25
+
+### Added
+- House Voice test button: a diagnostic button entity in the Heat Manager device ("House Voice test briefing"). Pressing it sends one dry-run briefing to House Voice through the hub fallback speaker, or the first online speaker if the fallback is offline. Nothing is spoken, and the cooldown memory is not touched.
+- The answer from House Voice is shown as a persistent notification: `disabled`, `not_registered`, `no_speaker`, `dry_run`, or an error.
+- `speaker_selection.pick_test_speaker()` with 3 tests.
+
+### Notes
+- Requires House Voice to be enabled in the Heat Manager configuration. The button is added as a new platform, so the integration must be reloaded (or Home Assistant restarted) to show it.
+- Not yet tested on a live Home Assistant instance.
+
+---
+
 ## [0.74.36] — 2026-12-25
 
 ### Changed
