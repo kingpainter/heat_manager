@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import time
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -113,6 +114,7 @@ from .const import (
     SOLAR_GAIN_WEIGHT,
     RoomState,
 )
+from .coordinator.status_engine import StatusEngine
 from .engine.mold import is_mold_risk
 from .engine.readings import seconds_since_report
 from .engine.trv_reading import readable_trv_setpoint
@@ -569,6 +571,20 @@ def _fmt_time(dt: datetime) -> str:
     if local_dt.date() == local_now.date():
         return local_dt.strftime("%H:%M")
     return local_dt.strftime("%d/%m %H:%M")
+
+
+def _smooth_active_issues(
+    coordinator: Any, raw: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """v0.74.29: apply the status engine's appear/clear rules (status_engine.py).
+
+    Falls back to the raw list when the coordinator has no real engine, e.g.
+    in tests that pass a mock coordinator.
+    """
+    engine = getattr(coordinator, "status_engine", None)
+    if not isinstance(engine, StatusEngine):
+        return raw
+    return engine.update(raw, time.monotonic())
 
 
 def build_state_payload(
@@ -1062,7 +1078,9 @@ def build_state_payload(
         )
 
     # ── Status center (v0.32.0) ───────────────────────────────────────────────
-    active_issues = build_active_issues(coordinator, rooms)
+    active_issues = _smooth_active_issues(
+        coordinator, build_active_issues(coordinator, rooms)
+    )
     control_mode, manual_rooms = coordinator.get_control_mode()
 
     # ── Outdoor temperature ───────────────────────────────────────────────────

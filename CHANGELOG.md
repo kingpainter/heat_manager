@@ -9,6 +9,16 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.29] — 2026-12-25
+
+### Changed
+- The status engine is connected. The active-issue list in the panel and the card now goes through the appear and clear rules: a warning or info shows after 30 s of continuous reporting and stays for 60 s after it stops, a shown item is dropped after 300 s without a report, and only critical items show during the first 180 s after start-up.
+- Payload shape is unchanged. Critical items still show at once.
+
+### Notes
+- The rules advance only when a payload is built, so an item appears at the first update after its delay, not on a timer. Verify live with the panel open.
+- Update requires a restart of Home Assistant, because the coordinator now creates the engine at start-up. Then hard-refresh the browser.
+
 ## [0.74.28] — 2026-12-25
 
 ### Added
