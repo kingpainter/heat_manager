@@ -9,6 +9,15 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.31] — 2026-12-25
+
+### Added
+- Speaker selection for House Voice briefings, in `coordinator/speaker_selection.py`. It uses the same decision order as the Indeklima integration: away and quiet hours speak nothing; a room with someone present uses its own speaker override, or the one online speaker whose area matches the room; two speakers in the same area without an override speak nothing, with no fallback; otherwise the hub fallback speaker is used if it is online. A room with no presence sensor, or an unreadable one, counts as occupied; a sensor that went off within 600 s also counts.
+- 20 unit tests for the selection logic in `tests/components/heat_manager/test_speaker_selection.py`.
+
+### Notes
+- Nothing calls the selection yet. Briefings and the options fields for speakers follow in later releases, so there is no change in behaviour in this version.
+
 ## [0.74.30] — 2026-12-25
 
 ### Fixed
