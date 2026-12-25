@@ -18,8 +18,8 @@ from ..const import (
     RoomState,
 )
 from ..messages import EVENT_KEYS
-from .event_log import merge_repeat
 from .base import CoordinatorBase
+from .event_log import merge_repeat
 
 _LOGGER = logging.getLogger(__name__)
 
