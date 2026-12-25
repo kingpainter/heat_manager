@@ -9,6 +9,17 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.36] — 2026-12-25
+
+### Changed
+- The status-line issue list moved from `websocket_payload.py` to a new module, `payload_issues.py` (`ISSUE_TEMPLATES`, `build_active_issues`, `_issue_text`, `_issue_id`, `_smooth_active_issues`). `websocket_payload.py` keeps `build_state_payload` and re-exports the moved names, so existing imports are unchanged.
+- This is a pure move. No function or constant has changed.
+
+### Notes
+- Not yet tested on a live Home Assistant instance.
+
+---
+
 ## [0.74.35] — 2026-12-25
 
 ### Fixed
