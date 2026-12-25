@@ -288,7 +288,7 @@ export const smartLineMethods = {
       <div class="sl-body"><div class="sl-title">${this._esc(m.title)}</div>${subs}</div>
       ${actions ? `<div class="sl-actions">${actions}</div>` : ""}
       ${dots}
-      <span class="sl-chev" aria-hidden="true">${badgeCount && !this._slOpen ? `<span class="sl-badge sev-${attnLevel}">${badgeCount}</span>` : ""}${this._slOpen ? "▴" : "▾"}</span>`;
+      <span class="sl-chev" aria-hidden="true">${badgeCount && !this._slOpen ? `<span class="sl-badge sev-${attnLevel}">${badgeCount}</span>` : ""}${iconHTML(this._slOpen ? "▴" : "▾")}</span>`;
 
     const detail = box.querySelector(".sl-detail");
     detail.hidden = !this._slOpen;
@@ -336,7 +336,7 @@ export const smartLineMethods = {
       const why = this._roomWhy(r);
       const open = this._slWhyOpen?.has(r.name);
       return `<div class="sl-why tone-${why.tone}${open ? " open" : ""}" data-sl-why="${this._esc(r.name)}" role="button" tabindex="0" aria-expanded="${open}">
-        <div class="sl-why-head"><span class="sl-why-name">${this._esc(r.name)}</span><span class="sl-why-short">${this._esc(why.short)}</span></div>
+        <div class="sl-why-head"><span class="sl-why-name">${this._esc(r.name)}</span><span class="sl-why-short">${iconifyText(this._esc(why.short))}</span></div>
         ${open ? `<div class="sl-why-long">${this._esc(why.long)}</div>` : ""}
       </div>`;
     }).join("")}</div>`);

@@ -85,7 +85,7 @@ export const roomsTabMethods = {
           btn.innerHTML = iconHTML("✓") + " " + this._esc(this._t("rooms.sent"));
           setTimeout(() => { btn.textContent = this._t("rooms.set"); btn.classList.remove("sending"); }, 2000);
         } catch (e) {
-          btn.textContent = this._t("rooms.error") + " ✗";
+          btn.innerHTML = iconHTML("✗") + " " + this._esc(this._t("rooms.error"));
           setTimeout(() => { btn.textContent = this._t("rooms.set"); btn.classList.remove("sending"); }, 2000);
           this._showToast(this._t("rooms.set_failed", { room: roomName }), "error"); // v0.3.9
           console.error("[HeatManager] set_room_temp failed:", e);
@@ -404,7 +404,7 @@ export const roomsTabMethods = {
         ? `<div class="rd-row">
              <span class="rd-row-l">${this._t("rd.opening")}</span>
              <div class="rd-bar"><div style="width:${valve}%;background:${isHeat ? "#f97316" : "#475569"}"></div></div>
-             <span class="rd-row-v" style="min-width:42px;text-align:right;color:${isHeat ? "#f97316" : "var(--sub)"}">${valve}%${isHeat ? " 🔥" : ""}</span>
+             <span class="rd-row-v" style="min-width:42px;text-align:right;color:${isHeat ? "#f97316" : "var(--sub)"}">${valve}%${isHeat ? " " + iconHTML("🔥") : ""}</span>
            </div>`
         : "";
       const battery = room.battery_level != null ? Math.round(room.battery_level) : null;
@@ -450,7 +450,7 @@ export const roomsTabMethods = {
                value="${esc(room.comfort_temp ?? "")}" data-field="comfort_temp">
              <span class="rd-unit">°C</span>
              <button class="cfg-save-btn" data-action="save-room-cfg" data-room="${roomName}">${this._t("common.save")}</button>
-             <span class="cfg-save-ok room-cfg-ok">✔</span>
+             <span class="cfg-save-ok room-cfg-ok">${iconHTML("✔")}</span>
            </div>
          </div>` : "";
 
@@ -478,7 +478,7 @@ export const roomsTabMethods = {
         <div class="room-manual-row" style="margin-top:6px">
           <span class="room-manual-lbl"></span>
           <button class="room-manual-reset" data-room="${roomName}"
-            title="${this._t("rd.reset_title")}">↺ ${this._t("rooms.back_to_auto")}</button>
+            title="${this._t("rd.reset_title")}">${iconHTML("↺")} ${this._t("rooms.back_to_auto")}</button>
           <button class="room-manual-force" data-room="${roomName}"
             title="${this._t("rd.force_title")}">${iconHTML("⚡")} ${this._t("rooms.force_on")}</button>
         </div>
@@ -516,7 +516,7 @@ export const roomsTabMethods = {
     const summaryParts = [];
     if (room.current_temp != null) {
       summaryParts.push(hasTrv && setpt
-        ? `<span><b>${fmtT(room.current_temp)}</b>&nbsp;→ ${this._t("rd.sum_target", { temp: setpt })}</span>`
+        ? `<span><b>${fmtT(room.current_temp)}</b>&nbsp;${iconHTML("→")} ${this._t("rd.sum_target", { temp: setpt })}</span>`
         : `<b>${fmtT(room.current_temp)}</b>`);
     }
     if (hasTrv && room.valve_position != null) {
@@ -541,7 +541,7 @@ export const roomsTabMethods = {
             role="button" tabindex="0" aria-expanded="${expanded}"
             title="${this._t(expanded ? "rd.collapse" : "rd.show_details")}">
             <div style="display:flex;align-items:center;gap:6px;min-width:0">
-              <span class="rd-chevron" aria-hidden="true">›</span>
+              <span class="rd-chevron" aria-hidden="true">${iconHTML("›")}</span>
               <span style="font-size:14px;font-weight:600">${roomName}</span>
               ${trvBadge}
               ${boostBadge}

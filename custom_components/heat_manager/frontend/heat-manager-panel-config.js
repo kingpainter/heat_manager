@@ -27,7 +27,7 @@ export const configTabMethods = {
             value="${this._esc(value)}">
           ${unit ? `<span class="cfg-edit-label" style="flex-shrink:0">${this._esc(unit)}</span>` : ""}
           <button class="cfg-save-btn" data-action="save-field" data-field="${field}" data-cast="${cast}">${this._t("common.save")}</button>
-          <span class="cfg-save-ok" id="cfg-${field}-ok">✔</span>
+          <span class="cfg-save-ok" id="cfg-${field}-ok">${iconHTML("✔")}</span>
         </div>
         ${desc ? `<div class="cfg-edit-desc">${this._esc(desc)}</div>` : ""}
       </div>`;
@@ -84,7 +84,7 @@ export const configTabMethods = {
           <span class="cfg-edit-label" style="flex-shrink:0">°C</span>
           <button class="cfg-save-btn" data-action="save-netatmo-away"
             data-entity="${this._esc(a.entity_id)}">${this._t("common.save")}</button>
-          <span class="cfg-save-ok" id="cfg-netatmo-away-ok">✔</span>
+          <span class="cfg-save-ok" id="cfg-netatmo-away-ok">${iconHTML("✔")}</span>
         </div>
         <div class="cfg-edit-desc">${this._t("away.desc", { schedule: sched })}</div>
         ${low ? `<div class="cfg-edit-desc" style="color:var(--amber)">${this._t("away.too_low", { away: a.value, min: minRoomTemp })}</div>` : ""}
@@ -96,7 +96,7 @@ export const configTabMethods = {
   // in connectedCallback() toggles an .open class for tap support on
   // mobile, and closes it again on any click elsewhere.
   _infoIcon(text) {
-    return `<span class="info-icon" tabindex="0" role="note" aria-label="${this._esc(text)}">ⓘ<span class="info-popover">${this._esc(text)}</span></span>`;
+    return `<span class="info-icon" tabindex="0" role="note" aria-label="${this._esc(text)}">${iconHTML("ⓘ")}<span class="info-popover">${this._esc(text)}</span></span>`;
   },
   // 2026-09-19: stable per-section collapse-state class, keyed by the same
   // id used for data-section-id — see this._expandedConfigSections in the
@@ -152,7 +152,7 @@ export const configTabMethods = {
             placeholder="alarm_control_panel.my_alarm"
             value="${this._esc(d.alarm_panel ?? '')}">
           <button class="cfg-save-btn" data-action="save-alarm">${this._t("common.save")}</button>
-          <span class="cfg-save-ok" id="cfg-alarm-ok">✔</span>
+          <span class="cfg-save-ok" id="cfg-alarm-ok">${iconHTML("✔")}</span>
         </div>
         ${this._alarmStatesHTML(d.alarm_away_states)}
         <div class="section-box-footer">${this._alarmFooterText(d.alarm_away_states)}</div>
@@ -412,7 +412,7 @@ export const configTabMethods = {
               <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${iconHTML("📱")}</div>
               <div>
                 <div style="font-size:13px;font-weight:600;color:var(--text)">${this._t("cfg.push.title")}</div>
-                <div style="font-size:11px;color:var(--sub);margin-top:1px">${d.notify_service ? `<span style="color:#10b981">● ${this._t("common.configured")}</span>` : `<span style="color:var(--sub)">● ${this._t("common.not_set")}</span>`}</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">${d.notify_service ? `<span style="color:#10b981">${iconHTML("●")} ${this._t("common.configured")}</span>` : `<span style="color:var(--sub)">${iconHTML("●")} ${this._t("common.not_set")}</span>`}</div>
               </div>
             </div>
             <div style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:12px">
@@ -423,7 +423,7 @@ export const configTabMethods = {
                 placeholder="notify.mobile_app_my_phone"
                 value="${this._esc(d.notify_service ?? '')}">
               <button class="cfg-save-btn" data-action="save-notify">${this._t("common.save")}</button>
-              <span class="cfg-save-ok" id="cfg-notify-ok">✔</span>
+              <span class="cfg-save-ok" id="cfg-notify-ok">${iconHTML("✔")}</span>
             </div>
             <div style="margin-top:4px">
               ${this._cfgToggleRow(this._t("cfg.notify_presence.label"), "notify_presence", !!d.notify_presence, this._t("cfg.notify_presence.desc"))}
@@ -444,7 +444,7 @@ export const configTabMethods = {
               <div style="width:30px;height:30px;background:linear-gradient(135deg,#14b8a6,#34d399);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">${iconHTML("🔊")}</div>
               <div>
                 <div style="font-size:13px;font-weight:600;color:var(--text)">House Voice</div>
-                <div style="font-size:11px;margin-top:1px"><span style="color:#14b8a6">● ${this._t("common.active")}</span></div>
+                <div style="font-size:11px;margin-top:1px"><span style="color:#14b8a6">${iconHTML("●")} ${this._t("common.active")}</span></div>
               </div>
             </div>
             <div style="font-size:11px;color:var(--sub);line-height:1.6;margin-bottom:12px">

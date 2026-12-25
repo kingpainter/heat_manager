@@ -555,7 +555,7 @@ class HeatManagerCard extends HTMLElement {
     const act = m.action ? `<button class="slc-btn" data-slc-act="${m.action.act}">${_hmEsc(m.action.label)}</button>` : "";
     const open = !!this._slcOpen;
     const detail = open
-      ? `<div class="slc-detail">${[...(m.subs ?? []).map(t => `<div class="slc-line">${_hmEsc(t)}</div>`),
+      ? `<div class="slc-detail">${[...(m.subs ?? []).map(t => `<div class="slc-line">${iconifyText(_hmEsc(t))}</div>`),
           ...msgs.slice(1).map(x => `<div class="slc-line">${iconHTML(x.icon)} ${_hmEsc(x.title)}</div>`)].join("")
           || `<div class="slc-line">${_hmT("card.sl.nothing_else")}</div>`}</div>`
       : "";
@@ -1429,7 +1429,7 @@ class HeatManagerCard extends HTMLElement {
               <div class="room-state-pill" style="${hasValve ? `background:${color}22;color:${color}` : "background:rgba(148,163,184,0.15);color:var(--sub)"}">${label}</div>
               <div class="room-temps">
                 <div class="room-temp-current">${temp}</div>
-                ${setpt ? `<div class="room-temp-setpoint">→ ${setpt}</div>` : ""}
+                ${setpt ? `<div class="room-temp-setpoint">${iconHTML("→")} ${setpt}</div>` : ""}
                 ${valveBadge}
                 ${moldBadge}
                 ${trvDownBadge}
@@ -1625,7 +1625,7 @@ class HeatManagerCard extends HTMLElement {
       const tc = cards[i].querySelector(".room-temp-current");
       if (tc) tc.textContent = temp;
       const ts = cards[i].querySelector(".room-temp-setpoint");
-      if (ts) ts.textContent = setpt ? "→ " + setpt : "";
+      if (ts) ts.innerHTML = setpt ? iconHTML("→") + " " + _hmEsc(setpt) : "";
 
       const tempsBox = cards[i].querySelector(".room-temps");
 
@@ -1932,7 +1932,7 @@ class HeatManagerCard extends HTMLElement {
             <div class="sheet-title">${_hmEsc(this._roomLabel(roomName))}</div>
             <div class="room-state-pill" style="${pillStyle}">${_hmEsc(label)}</div>
           </div>
-          <button class="sheet-close-btn" data-action="close-sheet" aria-label="${_hmT("sheet.close")}">✕</button>
+          <button class="sheet-close-btn" data-action="close-sheet" aria-label="${_hmT("sheet.close")}">${iconHTML("✕")}</button>
         </div>
 
         ${sectionsHTML}
@@ -1952,7 +1952,7 @@ class HeatManagerCard extends HTMLElement {
             </select>
             <button class="sheet-send-btn" data-action="sheet-send-temp">${_hmT("rooms.set")}</button>
           </div>
-          <button class="sheet-reset-btn" data-action="sheet-reset-temp">↺ ${_hmT("rooms.back_to_auto")}</button>
+          <button class="sheet-reset-btn" data-action="sheet-reset-temp">${iconHTML("↺")} ${_hmT("rooms.back_to_auto")}</button>
         </div>` : ""}
 
         ${showGrouping ? `

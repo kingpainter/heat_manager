@@ -9,12 +9,20 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.23] — 2026-12-25
+
+### Changed
+- Icons, step 3: every icon symbol in the panel, card and smart line now renders as MDI, including check marks, crosses, close buttons, arrows, chevrons, info and dot markers.
+- Texts that carry an icon (setpoint arrows, reset buttons, status dots, why-line) render through the MDI converter, so the icon survives.
+- Degree signs, minus signs, the ≥ sign, the CO₂ subscript and the × on history counts stay as text.
+- Not changed yet: notification texts in da.json and en.json and the emoji keys sent by websocket_payload.py. Push text cannot use MDI, so these need a separate change.
+- Frontend only. No restart needed; hard-refresh the browser after install.
+
 ## [0.74.22] — 2026-12-25
 
 ### Changed
 - Icons, step 2 of 3: the remaining emoji in the panel, rooms, controller, smart line, config and Lovelace card now render through the MDI map (`iconHTML` / `iconifyText`).
 - Text labels that carried an icon (boost, blocking, room valve badges, toasts, refresh and save buttons) are set with innerHTML, so icons survive restore.
-- Arrows and check marks stay plain text on purpose.
 - Frontend only. No restart needed; hard-refresh the browser after install.
 
 ## [0.74.21] — 2026-12-25

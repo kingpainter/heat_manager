@@ -241,7 +241,7 @@ class HeatManagerPanel extends HTMLElement {
     toast.innerHTML = `
       <span class="toast-icon">${iconHTML(kind === "error" ? "⚠️" : "✅")}</span>
       <span class="toast-msg">${this._esc(message)}</span>
-      <button class="toast-close" aria-label="${this._t("common.close_message")}">✕</button>`;
+      <button class="toast-close" aria-label="${this._t("common.close_message")}">${iconHTML("✕")}</button>`;
     const remove = () => {
       toast.classList.add("toast-out");
       setTimeout(() => toast.remove(), 220);
@@ -1677,7 +1677,7 @@ class HeatManagerPanel extends HTMLElement {
     // open_windows above, just doors instead of windows.
     const doorsList = this._data?.doors ?? [];
     const openDoors = doorsList.filter(d => d.is_open);
-    const doorsOpenTitle = openDoors.map(d => `${d.room_a} ↔ ${d.room_b}`).join(", ");
+    const doorsOpenTitle = openDoors.map(d => `${d.room_a} – ${d.room_b}`).join(", ");
     return `
       ${this._controllerSectionHTML()}
 
@@ -1767,7 +1767,7 @@ class HeatManagerPanel extends HTMLElement {
               <option value="0">${this._t("rd.until_further")}</option>
             </select>
             <button class="room-manual-send global-manual-send" id="global-manual-send">${this._t("rooms.set_all")}</button>
-            <button class="room-manual-reset global-manual-reset" id="global-manual-reset">↺ ${this._t("rooms.all_back_to_auto")}</button>
+            <button class="room-manual-reset global-manual-reset" id="global-manual-reset">${iconHTML("↺")} ${this._t("rooms.all_back_to_auto")}</button>
           </div>
           <div style="font-size:10px;color:var(--sub);margin-top:6px">
             ${this._t("rd.global_note", { count: controllable })}

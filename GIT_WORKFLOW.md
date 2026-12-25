@@ -152,3 +152,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.20 | 2026-12-25 | Patch | Smart line: neutral when ok, colour only for things to check |
 | 0.74.21 | 2026-12-25 | Patch | Icons: emoji-to-MDI map module; smart line uses MDI (step 1 of 3) |
 | 0.74.22 | 2026-12-25 | Patch | Icons: MDI step 2 (panel, rooms, controller, smart line, config, card) |
+| 0.74.23 | 2026-12-25 | Patch | Icons: MDI step 3, all remaining symbols in panel, card and smart line |
