@@ -162,3 +162,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.30 | 2026-12-25 | Patch | Fix: mypy error in status engine severity lookup |
 | 0.74.31 | 2026-12-25 | Patch | Feat: speaker selection for House Voice briefings (not yet wired) |
 | 0.74.32 | 2026-12-25 | Patch | Feat: House Voice speaker options for rooms and fallback |
+| 0.74.33 | 2026-12-25 | Patch | Feat: House Voice briefing packet, due check and result handling (not yet wired) |

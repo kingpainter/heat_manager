@@ -9,6 +9,19 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.33] — 2026-12-25
+
+### Added
+- House Voice briefing logic in `coordinator/house_voice_briefing.py`, following briefing contract v2.7 (contract 1). It covers:
+  - packet building (version 1, items sorted alarm, warn, ok, with the field path House Voice would name on errors);
+  - the due check: a push is due when the packet or the speakers changed, or when the 900 s cooldown has passed;
+  - the handling of each result from section 5.2, and which answers count as contact (section 8.5);
+  - the decision for the 15 notifications: House Voice for 3, 4, 5, 6, 7 and 11; mobile push for the rest.
+- 41 unit tests in `tests/components/heat_manager/test_house_voice_briefing.py`.
+
+### Notes
+- Nothing calls this module yet. The hello, the `push_briefing` calls, the dry run option and the speaker wiring follow in later releases, so there is no change in behaviour in this version.
+
 ## [0.74.32] — 2026-12-25
 
 ### Added
