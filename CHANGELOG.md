@@ -9,6 +9,14 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.18] — 2026-12-25
+
+### Changed
+
+- Smart line: an attention badge on the chevron shows how many items need checking, coloured by the highest severity (red critical, amber warning, blue info). A coloured edge on the line shows warnings and critical issues even while the rotation shows another message. Snoozed items no longer count.
+- Smart line detail: info items have their own "Info" section. Info items were previously not shown anywhere.
+- Translations: new key `sl.sec_info` in English and Danish.
+
 ## [0.74.17] — 2026-12-25
 
 ### Changed

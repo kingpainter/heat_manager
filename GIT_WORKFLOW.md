@@ -147,3 +147,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.15 | 2026-12-23 | Patch | Panel split phase D: controller methods moved to heat-manager-panel-controller.js |
 | 0.74.16 | 2026-12-23 | Patch | Panel split phase E: smart line moved to heat-manager-panel-smart.js |
 | 0.74.17 | 2026-12-25 | Patch | Panel split phase F: event wiring moved to heat-manager-panel-events.js |
+| 0.74.18 | 2026-12-25 | Patch | Smart line: attention badge and edge, info section in detail |

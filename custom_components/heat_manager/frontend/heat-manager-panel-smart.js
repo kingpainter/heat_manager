@@ -263,7 +263,16 @@ export const smartLineMethods = {
     if (this._slIndex >= pool.length) this._slIndex = 0;
     const m = pool[this._slIndex];
 
-    box.className = `sl tone-${m.tone}${this._slOpen ? " open" : ""}${ack ? " ack" : ""}`;
+    // Attention: what needs checking, independent of what the rotation shows.
+    // Snoozed items do not count. Info is shown in the badge but gives no edge.
+    const live = this._activeIssues().filter(i => !i.snoozed);
+    const attnCount = live.filter(i => i.severity !== "info").length;
+    const infoCount = live.filter(i => i.severity === "info").length;
+    const attnLevel = live.some(i => i.severity === "critical") ? "critical"
+      : live.some(i => i.severity === "warning") ? "warning"
+      : infoCount ? "info" : "";
+    const badgeCount = attnCount || infoCount;
+    box.className = `sl tone-${m.tone}${this._slOpen ? " open" : ""}${ack ? " ack" : ""}${attnLevel === "critical" || attnLevel === "warning" ? ` attn-${attnLevel}` : ""}`;
     const main = box.querySelector(".sl-main");
     main.setAttribute("aria-expanded", String(!!this._slOpen));
     const tile = `<div class="sl-tile">${m.ring != null ? this._slRingSVG(m.ring, m.tone) : ""}<span class="sl-icon">${this._esc(m.icon)}</span></div>`;
@@ -273,12 +282,11 @@ export const smartLineMethods = {
     const dots = pool.length > 1
       ? `<div class="sl-dots">${pool.map((_, i) => `<button class="sl-dot${i === this._slIndex ? " on" : ""}" data-sl-dot="${i}" aria-label="${this._t("sl.message_n_of", { n: i + 1, total: pool.length })}"></button>`).join("")}</div>`
       : "";
-    const others = this._activeIssues().filter(i => i.severity !== "info").length;
     main.innerHTML = `${tile}
       <div class="sl-body"><div class="sl-title">${this._esc(m.title)}</div>${subs}</div>
       ${actions ? `<div class="sl-actions">${actions}</div>` : ""}
       ${dots}
-      <span class="sl-chev" aria-hidden="true">${others && !this._slOpen ? `<span class="sl-badge">${others}</span>` : ""}${this._slOpen ? "▴" : "▾"}</span>`;
+      <span class="sl-chev" aria-hidden="true">${badgeCount && !this._slOpen ? `<span class="sl-badge sev-${attnLevel}">${badgeCount}</span>` : ""}${this._slOpen ? "▴" : "▾"}</span>`;
 
     const detail = box.querySelector(".sl-detail");
     detail.hidden = !this._slOpen;
@@ -312,6 +320,15 @@ export const smartLineMethods = {
           ? `<span class="sl-row-meta">${this._t("sl.hidden_until", { time: this._hhmm(i.snoozed_until) ?? "" })}</span><button class="sl-btn small" data-sl-act="unsnooze" data-sl-id="${this._esc(i.id)}">${this._t("sl.show")}</button>`
           : (i.severity === "warning" && i.id ? `<button class="sl-btn small" data-sl-act="snooze" data-sl-id="${this._esc(i.id)}">${this._t("sl.hide_1h")}</button>` : "")}
       </div>`).join("") : `<div class="sl-empty">${this._t("sl.no_warnings")}</div>`}</div>`);
+
+    const infoItems = this._activeIssues().filter(i => i.severity === "info");
+    if (infoItems.length) {
+      sections.push(`<div class="sl-sec"><div class="sl-sec-title">${this._t("sl.sec_info")}</div>${infoItems.map(i => `
+      <div class="sl-row sev-info">
+        <span class="sl-row-icon">${this._esc(i.icon ?? "i")}</span>
+        <span class="sl-row-text">${this._esc(this._issueText(i))}</span>
+      </div>`).join("")}</div>`);
+    }
 
     sections.push(`<div class="sl-sec"><div class="sl-sec-title">${this._t("sl.sec_why")} <span class="sl-sec-hint">${this._t("sl.click_details")}</span></div>${rooms.map(r => {
       const why = this._roomWhy(r);

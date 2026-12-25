@@ -567,6 +567,12 @@
   font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px;
   background: rgba(245,158,11,0.2); color: #f59e0b;
 }
+.sl-badge.sev-critical { background: rgba(239,68,68,0.2); color: #f87171; }
+.sl-badge.sev-info { background: rgba(14,165,233,0.2); color: #38bdf8; }
+/* Edge bar: shows there is something to check even while the rotation shows another message. */
+.sl.attn-critical { box-shadow: inset 4px 0 0 #f87171; }
+.sl.attn-warning { box-shadow: inset 4px 0 0 #f59e0b; }
+.sl-row.sev-info .sl-row-text { color: #38bdf8; }
 /* Folds out OVER the page (like the v0.32 dropdown did) so the tabs
    and the scroll area below never jump when it opens. */
 .sl-detail {
