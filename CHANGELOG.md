@@ -9,6 +9,19 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.38] — 2026-12-25
+
+### Added
+- House Voice test briefing (spoken): a second diagnostic button, "House Voice test briefing (spoken)". It sends a real briefing to one speaker, which says the test sentence. Use it to check that House Voice shows Heat Manager under "Sends briefings" (the flag is set only after a `spoken` result, API 10.7).
+
+### Changed
+- House Voice hello: the answer's `timestamp` and `rules` are stored (API 8.3, step 4). An accepted hello is logged at INFO.
+- House Voice push results are logged at INFO for every briefing, including the error text when one is returned (API 8.4 and 8.6). Before, they were logged only at DEBUG.
+- The test button answer is logged at INFO as well.
+
+### Notes
+- Requires the integration to be reloaded (or Home Assistant restarted) to show the new button entity.
+
 ## [0.74.37] — 2026-12-25
 
 ### Added

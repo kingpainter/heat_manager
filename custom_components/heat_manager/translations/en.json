@@ -565,6 +565,9 @@
     "button": {
       "house_voice_test": {
         "name": "House Voice test briefing"
+      },
+      "house_voice_test_spoken": {
+        "name": "House Voice test briefing (spoken)"
       }
     }
   },

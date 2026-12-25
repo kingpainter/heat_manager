@@ -1,8 +1,13 @@
-"""Heat Manager — button platform: a House Voice test briefing.
+"""Heat Manager — button platform: House Voice test briefings.
 
-Pressing the button sends one dry-run briefing to House Voice. Nothing is
-spoken, but House Voice answers as it would for a real briefing, so the answer
-shows whether the link works. The answer is shown as a persistent notification.
+Two buttons:
+- "House Voice test briefing": a dry-run briefing. Nothing is spoken, but the
+  answer shows whether the link and the packet work.
+- "House Voice test briefing (spoken)": a real briefing to one speaker. The
+  speaker says the test sentence. This is the test that makes House Voice
+  show that Heat Manager has sent a briefing.
+
+The answer is shown as a persistent notification.
 """
 
 from __future__ import annotations
@@ -26,24 +31,44 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     coordinator: HeatManagerCoordinator = entry.runtime_data
-    async_add_entities([HouseVoiceTestButton(coordinator, entry)])
+    async_add_entities(
+        [
+            HouseVoiceTestButton(coordinator, entry, dry_run=True),
+            HouseVoiceTestButton(coordinator, entry, dry_run=False),
+        ]
+    )
 
 
 class HouseVoiceTestButton(ButtonEntity):
-    """Sends a dry-run House Voice briefing and shows the answer."""
+    """Sends a House Voice test briefing and shows the answer."""
 
     _attr_has_entity_name = True
-    _attr_translation_key = "house_voice_test"
-    _attr_icon = "mdi:bullhorn-outline"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator: HeatManagerCoordinator, entry: ConfigEntry) -> None:
+    def __init__(
+        self,
+        coordinator: HeatManagerCoordinator,
+        entry: ConfigEntry,
+        *,
+        dry_run: bool,
+    ) -> None:
         self._coordinator = coordinator
-        self._attr_unique_id = f"{entry.entry_id}_house_voice_test"
+        self._dry_run = dry_run
+        if dry_run:
+            self._attr_translation_key = "house_voice_test"
+            self._attr_icon = "mdi:bullhorn-outline"
+            suffix = "house_voice_test"
+        else:
+            self._attr_translation_key = "house_voice_test_spoken"
+            self._attr_icon = "mdi:bullhorn"
+            suffix = "house_voice_test_spoken"
+        self._attr_unique_id = f"{entry.entry_id}_{suffix}"
         self._attr_device_info = coordinator.global_device_info()
 
     async def async_press(self) -> None:
-        result = await self._coordinator.house_voice.async_send_test_briefing()
+        result = await self._coordinator.house_voice.async_send_test_briefing(
+            dry_run=self._dry_run
+        )
         name = str(result.get("result") or "no_answer")
         if result.get("error"):
             name = f"{name} ({result['error']})"

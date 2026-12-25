@@ -80,6 +80,8 @@ class HouseVoiceClient:
         self._memory = BriefingMemory()
         self._registered = False
         self._last_hello: float | None = None
+        self._hello_timestamp: str | None = None
+        self._hello_rules: dict[str, Any] | None = None
 
     @property
     def enabled(self) -> bool:
@@ -140,6 +142,15 @@ class HouseVoiceClient:
         self._last_hello = now
         if accepted:
             self._memory.on_hello_accepted()
+            # Section 8.3, step 4: store the timestamp and rules from the answer.
+            self._hello_timestamp = str(response.get("timestamp") or "") or None
+            rules = response.get("rules")
+            self._hello_rules = dict(rules) if isinstance(rules, dict) else None
+            _LOGGER.info(
+                "House Voice: hello accepted (contract %s, timestamp %s)",
+                CONTRACT,
+                self._hello_timestamp or "none",
+            )
         else:
             _LOGGER.warning("House Voice: hello not accepted: %s", response)
         return accepted
@@ -246,7 +257,14 @@ class HouseVoiceClient:
         outcome = interpret_response(response)
         result = (response or {}).get("result") or "no_answer"
         self._memory.record(memory_key, fp, time.monotonic(), str(result))
-        _LOGGER.debug("House Voice: %s -> %s", memory_key, result)
+        # Section 8.4, step 5 and 8.6: every push result is logged.
+        error = (response or {}).get("error")
+        _LOGGER.info(
+            "House Voice: %s -> %s%s",
+            memory_key,
+            result,
+            f" ({error})" if error else "",
+        )
         return outcome
 
     async def async_wants_mobile_fallback(
@@ -275,10 +293,11 @@ class HouseVoiceClient:
             return True
         return outcome.fallback_recommended
 
-    async def async_send_test_briefing(self) -> dict[str, Any]:
-        """Send one dry-run briefing so the link can be checked. Never raises.
+    async def async_send_test_briefing(self, dry_run: bool = True) -> dict[str, Any]:
+        """Send one test briefing so the link can be checked. Never raises.
 
-        Nothing is spoken and the cooldown memory is not touched. Returns the
+        With dry_run nothing is spoken. Without it, one speaker says the test
+        sentence. The cooldown memory is not touched either way. Returns the
         House Voice answer, or a dict whose `result` says why nothing was sent.
         """
         if not self.enabled:
@@ -302,7 +321,7 @@ class HouseVoiceClient:
             response = await self._coordinator.hass.services.async_call(
                 HV_DOMAIN,
                 HV_SERVICE_PUSH,
-                {"packet": packet, "speakers": [speaker], "dry_run": True},
+                {"packet": packet, "speakers": [speaker], "dry_run": dry_run},
                 blocking=True,
                 return_response=True,
             )
@@ -310,4 +329,11 @@ class HouseVoiceClient:
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("House Voice: test briefing failed: %s", err)
             return {"result": "error", "error": str(err)}
-        return dict(response or {"result": "no_answer"})
+        answer = dict(response or {"result": "no_answer"})
+        _LOGGER.info(
+            "House Voice: test briefing (dry_run=%s, %s) -> %s",
+            dry_run,
+            speaker,
+            answer.get("result"),
+        )
+        return answer

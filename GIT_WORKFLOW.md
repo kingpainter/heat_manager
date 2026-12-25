@@ -167,3 +167,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.35 | 2026-12-25 | Patch | Fix: mypy errors in House Voice briefing, client and window notification |
 | 0.74.36 | 2026-12-25 | Patch | Refactor: status-line issue list moved to payload_issues.py (pure move) |
 | 0.74.37 | 2026-12-25 | Patch | Feat: House Voice test button (dry-run briefing and persistent notification with the answer) |
+| 0.74.38 | 2026-12-25 | Patch | Feat: House Voice spoken test button; hello answer stored; House Voice results logged at INFO |
