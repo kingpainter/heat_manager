@@ -156,3 +156,4 @@ PATCH  Bug fix, translation update, documentation only
 | 0.74.24 | 2026-12-25 | Patch | Icons: missing MDI mappings (battery, snail, party); UI warnings as MDI; push text without emoji |
 | 0.74.25 | 2026-12-25 | Patch | Refactor: config flow schemas moved to config_schemas.py (phase 1 of config_flow split) |
 | 0.74.26 | 2026-12-25 | Patch | Fix: Netatmo backend test patch target moved to config_schemas |
+| 0.74.27 | 2026-12-25 | Patch | Refactor: options flow moved to options_flow.py (phase 2 of config_flow split) |

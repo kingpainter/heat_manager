@@ -9,6 +9,12 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.27] — 2026-12-25
+
+### Changed
+- Refactor, phase 2 of the config flow split: `HeatManagerOptionsFlow` moves from `config_flow.py` to the new `options_flow.py`. `config_flow.py` keeps the config flow and still re-exports the options flow.
+- No functional change.
+
 ## [0.74.26] — 2026-12-25
 
 ### Fixed
