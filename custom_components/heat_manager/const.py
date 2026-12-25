@@ -841,6 +841,10 @@ ACTION_DISMISS = "HM_DISMISS"
 # ── House Voice integration ──────────────────────────────────────────────────
 
 CONF_HOUSE_VOICE_ENABLED = "house_voice_enabled"
+# House Voice speaker choice (see coordinator/speaker_selection.py).
+CONF_ROOM_PIR = "presence_sensor"
+CONF_ROOM_SPEAKER = "house_voice_speaker"
+CONF_HV_FALLBACK_SPEAKER = "hv_fallback_speaker"
 HOUSE_VOICE_DOMAIN = "house_voice"
 HOUSE_VOICE_SERVICE_SAY = "say"
 

@@ -9,6 +9,17 @@ Version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [0.74.32] — 2026-12-25
+
+### Added
+- Options for House Voice speaker choice. Each room gets an optional presence sensor (`presence_sensor`), used for the occupied check (occupied while the sensor is on or went off within 10 minutes; no sensor means always occupied). With House Voice on, each room also gets an optional speaker override (`house_voice_speaker`), and the global settings get an optional fallback speaker (`hv_fallback_speaker`). The speaker fields appear only when House Voice is enabled.
+- Translations for the new fields in English and Danish.
+- Schema tests for the new fields in `tests/components/heat_manager/test_speaker_schemas.py` (run in CI).
+
+### Notes
+- The fallback speaker field appears after the setting is saved with House Voice enabled, because all fields are in the same form.
+- Nothing calls the speaker selection yet, so there is no change in behaviour in this version.
+
 ## [0.74.31] — 2026-12-25
 
 ### Added

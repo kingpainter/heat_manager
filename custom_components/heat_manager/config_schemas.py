@@ -50,6 +50,7 @@ from .const import (
     CONF_HOMEKIT_CLIMATE_ENTITY,
     CONF_HOUSE_VOICE_ENABLED,
     CONF_HUMIDITY_SENSOR,
+    CONF_HV_FALLBACK_SPEAKER,
     CONF_INDOOR_WAKE_SENSOR,
     CONF_INDOOR_WAKE_THRESHOLD,
     CONF_ISSUE_ESCALATION_MINUTES,
@@ -82,6 +83,8 @@ from .const import (
     CONF_PREHEAT_LEAD_TIME_MIN,
     CONF_REMOTE_OVERRIDE_DURATION_MIN,
     CONF_ROOM_NAME,
+    CONF_ROOM_PIR,
+    CONF_ROOM_SPEAKER,
     CONF_ROOM_TEMP_SENSOR,
     CONF_SCHEDULE_ENTITY,
     CONF_SOLAR_GAIN_ENABLED,
@@ -260,6 +263,14 @@ def _step1_schema(
                 }
             }
         )
+    if defaults.get(CONF_HOUSE_VOICE_ENABLED):
+        # Reserve speaker for briefings when a room has no speaker of its own.
+        fields[
+            probatio.Optional(
+                CONF_HV_FALLBACK_SPEAKER,
+                description={"suggested_value": defaults.get(CONF_HV_FALLBACK_SPEAKER)},
+            )
+        ] = selector.selector({"entity": {"domain": "media_player"}})
     return probatio.Schema(
         {
             **fields,
@@ -811,7 +822,19 @@ def _trv_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
     )
 
 
-def _room_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
+def _room_speaker_fields(defaults: dict[str, Any]) -> dict[Any, Any]:
+    """House Voice speaker override for the room. Shown only when House Voice is on."""
+    return {
+        probatio.Optional(
+            CONF_ROOM_SPEAKER,
+            description={"suggested_value": defaults.get(CONF_ROOM_SPEAKER)},
+        ): selector.selector({"entity": {"domain": "media_player"}}),
+    }
+
+
+def _room_schema(
+    defaults: dict[str, Any] | None = None, *, hv_enabled: bool = False
+) -> probatio.Schema:
     """Schema for a room's own fields — its TRVs are managed separately
     through the room-TRV sub-flow (see _trv_schema and CONF_TRVS)."""
     defaults = defaults or {}
@@ -846,6 +869,13 @@ def _room_schema(defaults: dict[str, Any] | None = None) -> probatio.Schema:
             ): selector.selector(
                 {"entity": {"domain": "binary_sensor", "multiple": True}}
             ),
+            # House Voice speaker choice (see coordinator/speaker_selection.py).
+            # Both are optional; without a presence sensor the room counts as occupied.
+            probatio.Optional(
+                CONF_ROOM_PIR,
+                description={"suggested_value": defaults.get(CONF_ROOM_PIR)},
+            ): selector.selector({"entity": {"domain": "binary_sensor"}}),
+            **(_room_speaker_fields(defaults) if hv_enabled else {}),
             # v0.64.0 -- opt-in: use the Netatmo valve's own open-window
             # detection (NET-TRV `open_window`) as a window sensor for rooms
             # without a contact sensor. See const.py.

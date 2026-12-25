@@ -87,7 +87,8 @@
           "battery_sensor": "Batterisensor (valgfrit)",
           "humidity_sensor": "Fugtighedssensor (valgfrit)",
           "schedule_entity": "Skema-/kalenderentitet (valgfrit)",
-          "trv_window_detection": "Brug ventilens egen registrering af åbent vindue"
+          "trv_window_detection": "Brug ventilens egen registrering af åbent vindue",
+          "presence_sensor": "Tilstedeværelsessensor (valgfri)"
         },
         "data_description": {
           "door_styled_sensors": "Valgfri delmængde af Vindue- / dørsensorer ovenfor, der skal vises og logges som en dør i stedet for et vindue — rent kosmetisk, nøjagtig samme grace-periode / sluk-temperatur / 30-minutters-advarsel gælder under alle omstændigheder (fx en altandør mister stadig varme ligesom et vindue). En sensor skal OGSÅ vælges ovenfor i Vindue- / dørsensorer, for at dette har nogen effekt — kun at vælge den her gør ingenting.",
@@ -100,7 +101,8 @@
           "battery_sensor": "TRV-batteriniveau (sensor.* der rapporterer %). Anbefales til Zigbee-TRV'er, hvor batteriet normalt er sin egen entity frem for en attribut på climate-entiteten. Lad stå tomt for at falde tilbage på climate-entitetens egen battery_level-attribut, hvis den har en.",
           "humidity_sensor": "Relativ luftfugtighedssensor (%) for dette rum. Bruges sammen med rumtemperatursensoren til at beregne skimmelrisiko (dugpunkt vs. overfladetemperatur).",
           "schedule_entity": "En schedule.*-hjælper eller calendar.*-entitet. Mens en tidsblok eller begivenhed er aktiv, overstyrer dens temperatur rummets normale mål.",
-          "trv_window_detection": "Slået fra som standard. Når den er slået til, tæller Netatmos egen registrering af åbent vindue (attributten `open_window`, NET-TRV) som en vinduessensor for dette rum — nyttigt i rum uden kontaktsensor. Netatmo opdager et åbent vindue ud fra et pludseligt temperaturfald, så den reagerer langsommere end en kontaktsensor og kan tage fejl; der lægges ingen ekstra forsinkelse oveni."
+          "trv_window_detection": "Slået fra som standard. Når den er slået til, tæller Netatmos egen registrering af åbent vindue (attributten `open_window`, NET-TRV) som en vinduessensor for dette rum — nyttigt i rum uden kontaktsensor. Netatmo opdager et åbent vindue ud fra et pludseligt temperaturfald, så den reagerer langsommere end en kontaktsensor og kan tage fejl; der lægges ingen ekstra forsinkelse oveni.",
+          "presence_sensor": "Valgfri. En tilstedeværelses- eller bevægelsessensor for rummet. Rummet tæller som optaget, mens sensoren er tændt, og i 10 minutter efter at den er slukket. Uden sensor tæller rummet altid som optaget."
         }
       },
       "room_trvs_menu": {
@@ -220,6 +222,7 @@
           "night_start_hour": "Natstart (time)",
           "night_end_hour": "Natslut (time)",
           "house_voice_enabled": "Aktiver House Voice-meddelelser",
+          "hv_fallback_speaker": "Reserve-højttaler til House Voice (valgfri)",
           "pause_duration_min": "Pausevarighed (minutter)",
           "boost_default_temp": "Boost standardtemperatur",
           "boost_default_minutes": "Boost standardvarighed (minutter)",
@@ -253,6 +256,7 @@
           "night_setback_enabled": "Når aktiveret reduceres PID-måltemperaturen med den angivne værdi i de konfigurerede nattimer. Bruger de eksisterende nat-start/slut-timer.",
           "night_setback_temp": "Antal grader der trækkes fra rummets måltemperatur om natten. Sætpunktet går aldrig under laveste rumtemperatur.",
           "house_voice_enabled": "Kræver at House Voice-integrationen er installeret. Når aktiveret annoncerer Heat Manager hændelser som boost-aktivering, sæsonskift og controllerskift.",
+          "hv_fallback_speaker": "Valgfri. Bruges til briefinger, når rummet ikke har en egen højttaler, eller dens højttaler er offline. Kun online højttalere bruges.",
           "pause_duration_min": "Hvor længe controlleren forbliver på pause efter en manuel pause, før den automatisk genoptages.",
           "boost_default_temp": "Bruges af heat_manager.boost_start / panelets boost-knap, når ingen temperatur angives. Standard 24°C.",
           "boost_default_minutes": "Bruges af heat_manager.boost_start / panelets boost-knap, når ingen varighed angives. Standard 30 minutter.",
@@ -289,7 +293,9 @@
           "battery_sensor": "Batterisensor (valgfrit)",
           "humidity_sensor": "Fugtighedssensor (valgfrit)",
           "schedule_entity": "Skema-/kalenderentitet (valgfrit)",
-          "trv_window_detection": "Brug ventilens egen registrering af åbent vindue"
+          "trv_window_detection": "Brug ventilens egen registrering af åbent vindue",
+          "presence_sensor": "Tilstedeværelsessensor (valgfri)",
+          "house_voice_speaker": "House Voice-højttaler (valgfri)"
         },
         "data_description": {
           "door_styled_sensors": "Valgfri delmængde af Vindue- / dørsensorer ovenfor, der skal vises og logges som en dør i stedet for et vindue — rent kosmetisk, nøjagtig samme grace-periode / sluk-temperatur / 30-minutters-advarsel gælder under alle omstændigheder (fx en altandør mister stadig varme ligesom et vindue). En sensor skal OGSÅ vælges ovenfor i Vindue- / dørsensorer, for at dette har nogen effekt — kun at vælge den her gør ingenting.",
@@ -302,7 +308,9 @@
           "battery_sensor": "TRV-batteriniveau (sensor.* der rapporterer %). Anbefales til Zigbee-TRV'er, hvor batteriet normalt er sin egen entity frem for en attribut på climate-entiteten. Lad stå tomt for at falde tilbage på climate-entitetens egen battery_level-attribut, hvis den har en.",
           "humidity_sensor": "Relativ luftfugtighedssensor (%) for dette rum. Bruges sammen med rumtemperatursensoren til at beregne skimmelrisiko (dugpunkt vs. overfladetemperatur).",
           "schedule_entity": "En schedule.*-hjælper eller calendar.*-entitet. Mens en tidsblok eller begivenhed er aktiv, overstyrer dens temperatur rummets normale mål.",
-          "trv_window_detection": "Slået fra som standard. Når den er slået til, tæller Netatmos egen registrering af åbent vindue (attributten `open_window`, NET-TRV) som en vinduessensor for dette rum — nyttigt i rum uden kontaktsensor. Netatmo opdager et åbent vindue ud fra et pludseligt temperaturfald, så den reagerer langsommere end en kontaktsensor og kan tage fejl; der lægges ingen ekstra forsinkelse oveni."
+          "trv_window_detection": "Slået fra som standard. Når den er slået til, tæller Netatmos egen registrering af åbent vindue (attributten `open_window`, NET-TRV) som en vinduessensor for dette rum — nyttigt i rum uden kontaktsensor. Netatmo opdager et åbent vindue ud fra et pludseligt temperaturfald, så den reagerer langsommere end en kontaktsensor og kan tage fejl; der lægges ingen ekstra forsinkelse oveni.",
+          "presence_sensor": "Valgfri. En tilstedeværelses- eller bevægelsessensor for rummet. Rummet tæller som optaget, mens sensoren er tændt, og i 10 minutter efter at den er slukket. Uden sensor tæller rummet altid som optaget.",
+          "house_voice_speaker": "Valgfri. Højttaleren til rummets briefinger, når den er online. Uden den bruges den højttaler, hvis område svarer til rummet. Hvis to højttalere deler området, skal den ene vælges her."
         }
       },
       "room_edit": {
@@ -321,7 +329,9 @@
           "battery_sensor": "Batterisensor (valgfrit)",
           "humidity_sensor": "Fugtighedssensor (valgfrit)",
           "schedule_entity": "Skema-/kalenderentitet (valgfrit)",
-          "trv_window_detection": "Brug ventilens egen registrering af åbent vindue"
+          "trv_window_detection": "Brug ventilens egen registrering af åbent vindue",
+          "presence_sensor": "Tilstedeværelsessensor (valgfri)",
+          "house_voice_speaker": "House Voice-højttaler (valgfri)"
         },
         "data_description": {
           "door_styled_sensors": "Valgfri delmængde af Vindue- / dørsensorer ovenfor, der skal vises og logges som en dør i stedet for et vindue — rent kosmetisk, nøjagtig samme grace-periode / sluk-temperatur / 30-minutters-advarsel gælder under alle omstændigheder (fx en altandør mister stadig varme ligesom et vindue). En sensor skal OGSÅ vælges ovenfor i Vindue- / dørsensorer, for at dette har nogen effekt — kun at vælge den her gør ingenting.",
@@ -334,7 +344,9 @@
           "battery_sensor": "TRV-batteriniveau (sensor.* der rapporterer %). Anbefales til Zigbee-TRV'er, hvor batteriet normalt er sin egen entity frem for en attribut på climate-entiteten. Lad stå tomt for at falde tilbage på climate-entitetens egen battery_level-attribut, hvis den har en.",
           "humidity_sensor": "Relativ luftfugtighedssensor (%) for dette rum. Bruges sammen med rumtemperatursensoren til at beregne skimmelrisiko (dugpunkt vs. overfladetemperatur).",
           "schedule_entity": "En schedule.*-hjælper eller calendar.*-entitet. Mens en tidsblok eller begivenhed er aktiv, overstyrer dens temperatur rummets normale mål.",
-          "trv_window_detection": "Slået fra som standard. Når den er slået til, tæller Netatmos egen registrering af åbent vindue (attributten `open_window`, NET-TRV) som en vinduessensor for dette rum — nyttigt i rum uden kontaktsensor. Netatmo opdager et åbent vindue ud fra et pludseligt temperaturfald, så den reagerer langsommere end en kontaktsensor og kan tage fejl; der lægges ingen ekstra forsinkelse oveni."
+          "trv_window_detection": "Slået fra som standard. Når den er slået til, tæller Netatmos egen registrering af åbent vindue (attributten `open_window`, NET-TRV) som en vinduessensor for dette rum — nyttigt i rum uden kontaktsensor. Netatmo opdager et åbent vindue ud fra et pludseligt temperaturfald, så den reagerer langsommere end en kontaktsensor og kan tage fejl; der lægges ingen ekstra forsinkelse oveni.",
+          "presence_sensor": "Valgfri. En tilstedeværelses- eller bevægelsessensor for rummet. Rummet tæller som optaget, mens sensoren er tændt, og i 10 minutter efter at den er slukket. Uden sensor tæller rummet altid som optaget.",
+          "house_voice_speaker": "Valgfri. Højttaleren til rummets briefinger, når den er online. Uden den bruges den højttaler, hvis område svarer til rummet. Hvis to højttalere deler området, skal den ene vælges her."
         }
       },
       "room_trvs_menu": {

@@ -34,6 +34,7 @@ from .const import (
     CONF_DOOR_ROOM_B,
     CONF_DOOR_SENSOR,
     CONF_DOORS,
+    CONF_HOUSE_VOICE_ENABLED,
     CONF_NETATMO_BACKEND,
     CONF_PERSON_ENTITY,
     CONF_PERSONS,
@@ -66,6 +67,9 @@ class HeatManagerOptionsFlow(config_entries.OptionsFlow):
 
     def _current(self) -> dict[str, Any]:
         return {**self._config_entry.data, **self._config_entry.options}
+
+    def _hv_enabled(self) -> bool:
+        return bool(self._current().get(CONF_HOUSE_VOICE_ENABLED, False))
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -241,7 +245,7 @@ class HeatManagerOptionsFlow(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="room_edit",
-            data_schema=_room_schema(current_room),
+            data_schema=_room_schema(current_room, hv_enabled=self._hv_enabled()),
             errors=errors,
             description_placeholders={
                 "room_name": original_name or "",
@@ -268,7 +272,7 @@ class HeatManagerOptionsFlow(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="room_add",
-            data_schema=_room_schema(),
+            data_schema=_room_schema(hv_enabled=self._hv_enabled()),
             errors=errors,
         )
 
